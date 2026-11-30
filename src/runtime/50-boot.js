@@ -116,6 +116,15 @@ function dbnBootMain(win, doc, options) {
     if (!plan.saver.enabled || disposed) return
     saverIdleCancel = clock.after(plan.saver.idleMs, function () {
       saverIdleCancel = null
+      /* Read the chat UI marker at the last moment, not at boot. Holding rows
+         are complete; missing/changed DOM APIs must not disable the saver. */
+      var turnRunning = false
+      try { turnRunning = doc.querySelector('[data-chat-running]:not([data-holding])') !== null } catch (error) { /* fail open */ }
+      if (turnRunning) {
+        log('saver-blocked:turn-running')
+        armSaverIdle()
+        return
+      }
       machine.send('saver', Date.now())
     })
   }

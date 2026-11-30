@@ -165,6 +165,7 @@
   place-items: center;
   z-index: 40;
   opacity: 1;
+  pointer-events: none;
 }
 .dsu-black-inner {
   display: flex;

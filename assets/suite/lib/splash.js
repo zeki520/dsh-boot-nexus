@@ -986,13 +986,13 @@
       function cleanup() {
         ui.btn.removeEventListener('click', onClick)
         ui.action.removeEventListener('click', onClick)
-        document.removeEventListener('keydown', onKey)
+        document.removeEventListener('keydown', onKey, true)
         var i = waiters.indexOf(fin)
         if (i >= 0) waiters.splice(i, 1)
       }
       ui.btn.addEventListener('click', onClick)
       ui.action.addEventListener('click', onClick)
-      document.addEventListener('keydown', onKey)
+      document.addEventListener('keydown', onKey, true)
       waiters.push(fin)
     })
   }

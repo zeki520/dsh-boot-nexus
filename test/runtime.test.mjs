@@ -138,6 +138,38 @@ test('saver enters after idle and wakes on pointer input', () => {
   assert.equal(env.pending(), 0)
 })
 
+test('idle saver waits while a chat Turn runs and resumes after it finishes', () => {
+  const env = boot({ plan: { saver: { enabled: true, idleMs: 1000 } } })
+  let running = true
+  env.doc.querySelector = (selector) => {
+    assert.equal(selector, '[data-chat-running]:not([data-holding])')
+    return running ? {} : null
+  }
+  env.advance(16)
+  env.doc.getElementById('dbn-stage').firstChild.dispatch('ended')
+  env.api.clientReady()
+  env.advance(1000)
+  assert.equal(env.api.state, 'revealed', 'streaming content must remain visible')
+  assert.ok(env.api.logs.includes('saver-blocked:turn-running'))
+  running = false
+  env.advance(1000)
+  assert.equal(env.api.state, 'saver', 'a null marker-query result no longer blocks idle')
+  env.api.dispose()
+  assert.equal(env.pending(), 0)
+})
+
+test('idle saver remains usable when the chat marker query throws', () => {
+  const env = boot({ plan: { saver: { enabled: true, idleMs: 1000 } } })
+  env.doc.querySelector = () => { throw new Error('marker API unavailable') }
+  env.advance(16)
+  env.doc.getElementById('dbn-stage').firstChild.dispatch('ended')
+  env.api.clientReady()
+  env.advance(1000)
+  assert.equal(env.api.state, 'saver')
+  env.api.dispose()
+  assert.equal(env.pending(), 0)
+})
+
 test('dispose removes every listener it added', () => {
   const env = boot()
   env.advance(16)

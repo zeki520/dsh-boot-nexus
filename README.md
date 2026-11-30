@@ -8,12 +8,12 @@
 
 给 DeepSeek Harness 的一套开机仪式：每次启动只播一件事，所有参数都在一张卡片里改。
 
-[![version](https://img.shields.io/badge/version-0.6.1-7c8cff?style=flat-square)](package.json)
+[![version](https://img.shields.io/badge/version-0.6.2-7c8cff?style=flat-square)](package.json)
 [![license](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-67%2F67-3fb950?style=flat-square)](#验证状态)
+[![tests](https://img.shields.io/badge/tests-76%2F76-3fb950?style=flat-square)](#验证状态)
 [![platform](https://img.shields.io/badge/DeepSeek%20Harness-plugin-8b5cf6?style=flat-square)](https://github.com/zeki520/dsh-boot-nexus)
 
-[安装](#安装) · [它能做什么](#它能做什么) · [设置卡](#设置卡) · [配置](#配置) · [文档](#文档) · [致谢](#致谢)
+[安装](#安装) · [它能做什么](#它能做什么) · [设置卡](#设置卡) · [配置](#配置) · [文档](#文档) · [致谢](#致谢) · [更新日志](CHANGELOG.md)
 
 <img src="docs/screenshots/settings-card.png" width="820" alt="设置卡">
 
@@ -114,7 +114,7 @@ dsh-boot-nexus/
       index.js              # clientReady + 单一设置卡
   scripts/build-runtime.mjs # 拼 IIFE → lib/runtime.js
   lib/runtime.js            # 构建产物（58.3 KB）
-  test/                     # 66 个 node:test 用例
+  test/                     # 76 个 node:test 用例
   docs/
 ```
 
@@ -129,9 +129,9 @@ npm test
 期望：
 
 ```text
-runtime: 58284 bytes (ok; budget 65536, hard 98304)
-ℹ tests 60
-ℹ pass 60
+runtime: 58726 bytes (ok; budget 65536, hard 98304)
+ℹ tests 76
+ℹ pass 76
 ℹ fail 0
 ```
 
@@ -187,7 +187,7 @@ $DSH_HOME/boot-nexus/media/
 
 支持 `mp4/webm/mov/png/jpg/webp/gif/avif`。SVG 会被拒绝（可携带脚本）；隐藏文件、目录、>512 MB 文件会被跳过。素材按文件名排序后生成稳定 id（`clip-1`、`saver-1`）。
 
-animation 的 5 个片头 / 7 个屏保视频**不放进 npm 包**（第三方素材授权限制），而是放在上面的数据目录。它们属于插件数据，不随 `node_modules/dsh-boot-animation` 删除；删除旧 animation 插件后 nexus 仍能播放。
+包内包含 5 个片头 / 7 个屏保视频，首次启动只播种到上面的数据目录；之后不覆盖同名用户文件、不复活用户主动删除的文件。运行时读取数据目录，删除旧 animation 插件后 nexus 仍能播放。
 
 suite 的引擎、模板、语音与音效已经 vendored 到插件包：
 
@@ -227,7 +227,7 @@ dsh plugin --profile desktop add "file:$env:USERPROFILE/dsh-plugins/dsh-boot-nex
 node scripts/verify-installed.mjs
 ```
 
-该脚本用假 Cordis context 跑一遍真实安装包：注入 4 行、5 条路由、计划里的素材数量与版本号都要对得上。默认读 `%USERPROFILE%\.dsh\profiles\desktop`，用 `DSH_PROFILE_DIR` 指向别的 profile。
+该脚本用假 Cordis context 跑一遍真实安装包：注入 4 行，核对路由、素材数量及版本。默认读 `%USERPROFILE%\.dsh\profiles\desktop`；隔离测试必须同时显式设置绝对路径 `DSH_PROFILE_DIR` 与独立 `DSH_HOME`，避免加载桌面旧包或向真实数据目录写入。此脚本不代表真实桌面运行验收。
 
 回滚：`dsh plugin --profile desktop remove dsh-boot-nexus`，重启。旧插件行仍在 profile 的 `cordis.patch.yml` 里，把 `disabled: true` 改回 `false` 即可恢复（nexus 不修改旧配置）。
 
@@ -284,8 +284,10 @@ suite 的两幕都由 suite 自己的 `splash.js` 负责，nexus 不会在 suite
 
 | 项 | 状态 |
 |---|---|
-| 单测 66/66 | ✅ |
-| 运行时构建 58.3 KB | ✅ 58284 B（预算 64 KB） |
+| 0.6.2 候选单测 76/76 | ✅ 2026-11-30，0 失败、0 跳过 |
+| 0.6.2 候选运行时构建 | ✅ 58726 B（预算 65536 B） |
+| 0.6.2 隔离解包 Host 入口 | ✅ 版本一致、5 个片头、7 个屏保、8 条路由；假 Cordis context |
+| 0.6.2 浏览器 / 桌面实机 | 待验收；Edge 启动即退出，尚未安装。详见[同步报告](docs/UPSTREAM-SYNC-0.6.2.md) |
 | Desktop 实机（0.3.3：suite 两幕 + 声音 + 无第三段） | ✅ |
 | 设置卡（分组面板、中文颜色、路径显示） | ✅ |
 | 插件列表 / 设置卡图标（0.4.1） | ✅ 已实机确认插件卡；顶部内置配置项左图标为 DSH 固定映射，0.4.2 在摘要行加插件自带小图标 |
@@ -315,7 +317,7 @@ suite 的两幕都由 suite 自己的 `splash.js` 负责，nexus 不会在 suite
 
 ## 版本记录
 
-当前 `0.6.1`：68 个单测通过，suite 原版引擎与 animation 随机池均实机通过；旧插件仍保留但已禁用，删除它们不影响 nexus。
+当前源码为 `0.6.2` 候选：76 个单测通过；Suite 交互与生成中屏保保护已最小回移，并修复 Host / 浏览器版本漂移。桌面安装仍为 `0.6.1`，本版浏览器和真实宿主验收尚未完成。历史版本的实机记录不代表本候选包验收，详见[上游同步报告](docs/UPSTREAM-SYNC-0.6.2.md)。
 
 - `0.6.1` 配音统一为机械音：`voiceFx` 缺省、空串与未知值都归一到 `robot`，新装用户与从旧 `dsh-boot-suite` 迁移过来的机器听起来一致；想关掉可在设置卡「语音与音效 → 声音效果」选「无」；
 - `0.6.0` 设置卡视觉重构：深空玻璃面板与卡片化分区、开关式 checkbox、圆润 chevron 下拉、光晕滑杆与聚焦发光；表面色全部由 `color-mix` 从前景色派生，不再猜测宿主主题；
