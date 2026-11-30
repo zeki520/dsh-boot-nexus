@@ -1,0 +1,57 @@
+name: release-asset
+
+# 本机网络到 uploads.github.com 不稳定（408 / TLS 握手失败），改由 GitHub 托管 runner
+# 打包并上传 Release 附件。tag 必须已经存在。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要附加安装包的 Release tag"
+        required: true
+        default: "v0.6.2"
+      node_version:
+        description: "打包用的 Node 版本（与发行说明里的校验值一致）"
+        required: true
+        default: "24"
+
+permissions:
+  contents: write
+
+jobs:
+  pack-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: Pack tarball
+        run: |
+          set -euo pipefail
+          node -v
+          npm -v
+          node -p "require('./package.json').version"
+          mkdir -p dist
+          npm pack --pack-destination dist
+          ls -l dist
+          TGZ=$(ls dist/*.tgz)
+          echo "TGZ=$TGZ"
+          sha256sum "$TGZ"
+          sha1sum "$TGZ"
+          openssl dgst -sha512 -binary "$TGZ" | openssl base64 -A; echo
+          stat -c '%s bytes' "$TGZ" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload asset to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TGZ=$(ls dist/*.tgz)
+          gh release upload "${{ inputs.tag }}" "$TGZ" --clobber
+          gh release view "${{ inputs.tag }}" --json assets --jq '.assets[] | "\(.name) \(.size) \(.state)"'
