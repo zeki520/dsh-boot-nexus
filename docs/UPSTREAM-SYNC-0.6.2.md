@@ -1,11 +1,11 @@
 # Nexus 0.6.2 上游同步与桌面安装报告
 
-日期：2026-11-30（Asia/Shanghai）。当前状态：已按用户后续决定完成备份并安装 desktop 0.6.2，安装命令 exit 0，磁盘版本与最终包哈希核对一致。当前进程的最新日志仍为 0.6.1，完整退出并重开 DSH 后才能确认新运行版本。浏览器交互和真实桌面冷启动保持待验收；此前已通过 76 项测试、独立真实宿主 HTTP 集成及回滚往返演练。
+日期：2026-11-30（Asia/Shanghai）。当前状态：已按用户后续决定完成备份并安装 desktop 0.6.2，安装命令 exit 0，磁盘版本与最终包哈希核对一致。整机重启后运行版本已切到 0.6.2（诊断日志 `apply dsh-boot-nexus@0.6.2`，2026-11-30T14:36:13Z；客户端 `planVersion 0.6.2`、`apiState playing`）。浏览器交互与真实桌面冷启动的人工目测仍待进行；此前已通过 76 项测试、独立真实宿主 HTTP 集成及回滚往返演练。
 
 ## 范围与基线
 
 - 开发仓库：[dsh-boot-nexus](<F:/dsh插件工作区/dsh-boot-nexus>)；比较基线为 main / v0.6.1，提交 `f3f06dc18ee728e1ca6ca7b8514c27078ae53306`。改动保存在工作树，没有 commit、tag、push 或发布。
-- 真实桌面安装清单：[package.json](<C:/Users/97292/.dsh/profiles/desktop/node_modules/dsh-boot-nexus/package.json>)，当前磁盘版本为 0.6.2，现有进程日志版本为 0.6.1；DSH CLI 自报 0.2.2-rc.1，Node v24.22.1、npm 11.19.1。
+- 真实桌面安装清单：[package.json](<C:/Users/97292/.dsh/profiles/desktop/node_modules/dsh-boot-nexus/package.json>)，当前磁盘版本为 0.6.2，运行中进程已加载 0.6.2（apply 日志 2026-11-30T14:36:13.342Z）；DSH CLI 自报 0.2.2-rc.1，Node v24.22.1、npm 11.19.1。
 - Suite 对照：[v2.16.17](https://github.com/LeeRolling/dsh-boot-suite/releases/tag/v2.16.17)，tag commit `ca350b08758ed54d46db60bdb17c515f7d8b42b9`；main 快照 `429afec812cedb6ae087e451627d1272e9a99acf`。Nexus vendored 声明为 2.16.11，但本地 splash blob 与同版本上游不同，故采用局部回移。
 - Animation 对照：[main 6c2ef4b1](https://github.com/lxj5820/dsh-boot-animation/commit/6c2ef4b1d5ca4b791323d247fea5b7f6e272cc71)。Nexus 的精确 Animation 导入祖先尚未证实，功能对照不当作共同祖先证明。
 - 保留 Nexus 的单 overlay / FSM / clock、品牌、Nexus 设置卡、媒体池、模板、语音、身份字段和 schema 2。源码回移之后，先完成独立 profile 安装与回滚，再按用户后续决定更新 desktop 的 Nexus 依赖及 lockfile。用户配置、媒体、模板和 Cordis 配置共 18 项与切换前备份逐字节一致；DSH 主程序和上游仓库代码保持原样。
@@ -93,7 +93,7 @@
 - 实际 DSH_HOME 为 C:/Users/97292/.dsh。使用 dsh plugin --profile desktop add --ignore-scripts 安装最终 tarball；安装任务 bash-5e4b7b8252b44d60 已收取，exit 0，pnpm 11.28.5 输出 Done in 1m21.3s，lockfile 的 510 entries 检查通过。
 - desktop manifest 的依赖对比只有 dsh-boot-nexus 从 0.6.1 本地包改为 0.6.2 本地包，bundle 列表一致；lockfile 的包版本及 sha512 integrity 与最终包一致。磁盘 package / runtime meta 均为 0.6.2，runtime 为 58,726 B，SHA-256 与前述构建值一致。
 - [切换前备份](<C:/Users/97292/.dsh/nexus-before-062-20261130-2122>)包含 manifest、lockfile、Cordis 配置、Nexus 配置、12 段媒体、播种标记和自定义模板。对仍应保持的 18 个文件逐一比较 SHA-256，18 / 18 一致，共 214,479,014 B；Nexus 配置 SHA-256 为 fedd3f21676936178af7d862dc2093216dbb8fa290849413a9ce3b188c908a62。
-- [安装核验记录](<F:/dsh插件工作区/.tmp-nexus-062-smoke-20261130/result-desktop-install-20261130-2149.json>)保存安装退出码、包哈希、备份核验与待重启状态。诊断日志最新 apply 仍为 2026-11-30T13:10:07.342Z 的 0.6.1，最新客户端也上报 0.6.1 / revealed / failed=false；这是现有进程缓存，尚未宣称运行中的版本已经切换。
+- [安装核验记录](<F:/dsh插件工作区/.tmp-nexus-062-smoke-20261130/result-desktop-install-20261130-2149.json>)保存安装退出码、包哈希、备份核验与待重启状态。该记录写于重启前：当时诊断日志最新 apply 为 2026-11-30T13:10:07.342Z 的 0.6.1。整机重启后 2026-11-30T14:36:13.342Z 起 apply 为 `dsh-boot-nexus@0.6.2`，14:36:16.632Z 客户端上报 `planVersion 0.6.2`、`apiState playing`、`mediaClips 5`、`mediaSavers 7`、8 条路由、`failed false`，运行版本切换已确认。
 
 ## 候选产物与校验值
 
@@ -132,5 +132,12 @@ integrity sha512-2P5/HYTGi8Rq5VZqSI2jAHzcax/VZePY5dR3fh04FefqenydLxTUKtPpEij6UZ2
 
 同时修正了独立[浏览器 fixture](<F:/dsh插件工作区/.tmp-nexus-062-smoke-20261130/fixture-browser.js>)的一处错误：runtime plan 本来不包含 schemaVersion，原断言错误地要求它等于 2。现从 POST 返回的 saved.config.schemaVersion 验证配置格式，并独立检查 plan 的 Suite act。内存前置流程先复现 false，再验证修订后为 true，随后刻意在 DOM 边界停止；这只是验收脚本前置合同验证，不是 DOM、媒体或真实浏览器通过记录。
 
-最终 tarball SHA-256 仍为 576c439b6c3430cda3c538398342f1b509c912e1fb7900ddc3eb7e8d98ff9945。桌面磁盘已安装 0.6.2，完整重开后的实际加载版本与冷启动结果待确认；独立宿主安装与回滚证据保持有效。
+最终 tarball SHA-256 仍为 576c439b6c3430cda3c538398342f1b509c912e1fb7900ddc3eb7e8d98ff9945。桌面磁盘已安装 0.6.2，整机重启后的加载版本已确认为 0.6.2；冷启动的人工目测待做，独立宿主安装与回滚证据保持有效。
+
+## 发布与市场条目（2026-11-30 23:45）
+
+- GitHub Release [v0.6.2](https://github.com/zeki520/dsh-boot-nexus/releases/tag/v0.6.2)：tag 指向 `61104a1`（轻量 tag，内容是已测试的 0.6.2 工作树），附件 `dsh-boot-nexus-0.6.2.tgz` 263,684,713 字节，SHA-256 `576c439b…9945`，与本机安装用的包逐字节相同。
+- 本机到 uploads.github.com 的链路不稳定：gh 首轮 408 Upload body timed out，其后 TLS 握手超时，curl 直接握手失败。改由 GitHub 托管 runner 从 tag 重新 `npm pack` 并上传，见 [release-asset.yml](<F:/dsh插件工作区/dsh-boot-nexus/.github/workflows/release-asset.yml>)，提交 `5e84b1d`。runner 在 Node 24 / npm 11 下产出的包 SHA-256、SHA-1 与大小同本机完全一致，说明 `npm pack` 可复现；发行说明里的校验值描述的就是线上附件。
+- 市场条目早已存在（PR #15017 首次收录、#15436 升到 0.6.0，条目文件里现在是 v0.6.1），所以这次不是新投稿而是版本升级：PR [#20158](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/20158) 只把 `tarball:` 从 v0.6.1 指到 v0.6.2，其余字段不动。
+- 发布用的工作流留在 main 上，下次发版可以直接 `gh workflow run release-asset.yml -f tag=vX.Y.Z`，不必依赖本机上传。
 
