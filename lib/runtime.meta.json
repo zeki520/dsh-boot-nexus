@@ -1,7 +1,7 @@
 {
-  "version": "0.6.2",
-  "bytes": 58726,
-  "sha256": "794bd98f1b2e80bdb8a6dacac976450e9fea24f067a0f5b9586d21971b9fecb3",
+  "version": "0.9.0-rc.1",
+  "bytes": 87401,
+  "sha256": "d16185c888a43c020d2d63e79343798bd839d578f2170963f084152c9f0102a5",
   "files": [
     "00-constants.js",
     "10-fsm.js",
@@ -9,6 +9,8 @@
     "30-media.js",
     "35-scene.js",
     "37-suite.js",
+    "38-550c.js",
+    "39-ambient.js",
     "40-stage.js",
     "50-boot.js"
   ]

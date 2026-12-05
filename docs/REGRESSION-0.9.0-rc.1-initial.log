@@ -1,0 +1,551 @@
+✔ bundle detail exposes the existing configuration card under its package key (7.9634ms)
+✔ all boot configuration stays in the plugin page without Settings navigation entries (1.7737ms)
+✔ card entries survive late slot declarations and clean up across replacement and re-enable (1.8215ms)
+✔ client loads the 550C editor with original storage without registering Settings pages (3.1692ms)
+✔ late settings response after disabling never mounts an orphan script or settings page (1.5623ms)
+✔ preview rebuilds a real Nexus instance after disable and re-enable (2.8557ms)
+✔ preview works when session policy skipped the initial runtime (1.7399ms)
+✔ disable cancels a preview runtime load without creating a late overlay (1.6724ms)
+✔ missing engine asset is diagnosed without blocking the existing Nexus card (2.1343ms)
+✔ 550C generator is present and emits a parseable inert classic-script factory (25.8004ms)
+✔ complete vendored tracked inventory is byte-identical to its SHA-256 provenance (16.5938ms)
+✔ deterministic source transformations fail loudly on missing or duplicate anchors (8.1745ms)
+✔ settings components read/write real parent storage without key migration and route previews to Nexus (10.0754ms)
+✔ settings installer uses real owner slots and disposes/re-enables its native graph (7.4297ms)
+✔ VersionRow retains upstream check but never offers standalone update/apply (8.1955ms)
+✔ UEG signals ready once and done only after original fade; repeated start/dispose are harmless (741.7387ms)
+✔ UEG teardown removes the nested frame immediately without a synthetic completion (9.1592ms)
+✔ body-null startup and real UEG frame failure report one error without marking splash played (10.9743ms)
+✔ explicit splash startup errors are surfaced rather than completing successfully (10.7133ms)
+✔ QR UTF-8 Chinese and emoji round-trip through actual vendored jsQR in clean settings (127.8866ms)
+✔ QR large 400-ASCII payload survives actual derived renderer without decoration fallback (707.7123ms)
+ℹ {"modules":77,"canvas":340,"totalMs":707}
+✔ QR all 40 legal versions render and actual version-40 jsQR round-trip stays bounded (2472.1841ms)
+ℹ {"modules":177,"canvas":740,"rgbaBytes":2190400,"encodeMs":87,"packAndDrawMs":4,"testRasterMs":38,"decodeMs":2176,"totalMs":2305}
+✔ fresh settings QR generation loads the real local dependency and cleans failed/owned scripts (9.0291ms)
+✔ derived UEG preserves original visuals and uses guarded real-parent QR/photo messages (4.586ms)
+✔ nested UEG photo and QR read the exact outer storage facade before any bridge messages (2.0244ms)
+✔ BGM replacement releases the previous audio and context even while fading (1.4732ms)
+✔ splash done is emitted at original final disposal and duplicate finish/dispose are harmless (700.459ms)
+✔ UEG real first-frame watchdog reports error once and removes nested nodes (12060.4123ms)
+✔ real nested UEG runtime errors are source/origin checked and forwarded once (5.3455ms)
+✔ checked-in engine and derived page match deterministic builders and every inline script parses (7.0141ms)
+✔ UEG skip delegates Escape to the real nested document without bypassing its completion (4.1354ms)
+✔ pre-aborted music import is neutral and creates no reader or decoder (27.6656ms)
+✔ music cancel aborts the real file reader once and ignores captured late loads (6.9807ms)
+✔ music cancel releases metadata audio and blob URL before a late success can commit (7.4809ms)
+✔ music import has one 8-second deadline covering reading and metadata together (6.8878ms)
+✔ music read timeout aborts reader and leaves all saved values unchanged (5.8485ms)
+✔ factory disposal interrupts pending music read without late writes (8.2757ms)
+✔ factory disposal interrupts pending music metadata without late writes (5.3887ms)
+✔ fallback arrayBuffer cancellation settles immediately and a late buffer stays neutral (10.4636ms)
+✔ music read failure releases resources and preserves storage (22.5821ms)
+✔ music metadata failure releases resources and preserves storage (13.7957ms)
+✔ music duration failure releases resources and preserves storage (4.4988ms)
+✔ quota after at music data rolls back the complete first-import transaction (8.1232ms)
+✔ quota silent at music data rolls back the complete first-import transaction (6.4789ms)
+✔ quota after at music index rolls back the complete first-import transaction (9.2172ms)
+✔ quota silent at music index rolls back the complete first-import transaction (7.3035ms)
+✔ quota after at music current rolls back the complete first-import transaction (7.9694ms)
+✔ quota silent at music current rolls back the complete first-import transaction (4.5246ms)
+✔ quota after at music enabled rolls back the complete first-import transaction (7.4467ms)
+✔ quota silent at music enabled rolls back the complete first-import transaction (8.6714ms)
+✔ successful music import preserves existing metadata, current and disabled preference and releases resources (7.5578ms)
+✔ music commit merges a fresh library snapshot rather than overwriting tracks added while decoding (4.638ms)
+✔ music commit rechecks the total cap after a concurrent library change (5.7223ms)
+▶ real npm tarball supports unpacked builds and lossless recovery of all 86 upstream sources
+  ✔ source archive is deterministic and contains the exact pristine checkout (576.2244ms)
+  ✔ the complete source archive recovers every original, not only npm-filtered files (188.5522ms)
+  ✔ corrupt archive data is rejected before any missing source is written (194.7445ms)
+  ✔ existing corrupt originals still fail the unchanged SHA gate (62.9868ms)
+  ✔ unpacked sources remain test-ready and normal prepack builds the real artifact (24444.0972ms)
+✔ real npm tarball supports unpacked builds and lossless recovery of all 86 upstream sources (35037.6456ms)
+✔ pre-aborted QR imports reject without loading a script or reading the file (25.6116ms)
+✔ abort really stops FileReader and late reader callbacks never create an Image (6.9225ms)
+✔ abort releases an in-flight Image and late image callbacks never decode (5.8654ms)
+✔ QR retries yield between original scales and abort cancels the remaining jsQR work (5.8623ms)
+✔ abort during a synchronous decoder prevents accepting its now-obsolete successful result (6.2488ms)
+✔ dispose aborts every active QR job and repeating dispose/abort has no further effects (5.3733ms)
+✔ optional signal retains original QR scales/parameters/text and releases resources after success (8.18ms)
+✔ read failures keep the native error while releasing caller listeners and reader handlers (6.3787ms)
+✔ image failures keep the native error and release its data URL and handlers (8.1731ms)
+✔ abort while shared QR script loads settles promptly and late script load never reads the file (10.6808ms)
+✔ aborting one import leaves another owner job usable and detaches its own listeners after success (4.798ms)
+✔ build550cPlan preserves the narrow renderer schema and validates its token path (4.768ms)
+✔ route family remains token-scoped and never mounts standalone host or swallows client.js (51.3786ms)
+✔ derived UEG only rewrites absolute URLs; QR and all ten voice paths work (183.64ms)
+✔ UEG requires the derived guarded document with no pristine fallback (34.2898ms)
+✔ static bytes implement Range and HEAD without silent asset success (45.5045ms)
+✔ every route fails closed on missing throwing or rejected trust and rejects writes (28.7312ms)
+▶ raw traversal double encoding dotfiles unknown files and symlinks are denied
+  ﹣ file symlinks are rejected (1.2017ms) # Windows file symlink privilege not available
+  ✔ linked resource directories are rejected (3.307ms)
+✔ raw traversal double encoding dotfiles unknown files and symlinks are denied (34.0369ms)
+✔ ephemeral frame waits for authenticated draft initialization and keeps all writes in one memory storage (22.3511ms)
+✔ ephemeral frame without a draft never starts or writes and times out visibly (25.4106ms)
+✔ CSP HTTP permits same-origin engine QR media frame and update resources (31.2651ms)
+✔ CSP HTTP rejects foreign origins including the other transport (28.8885ms)
+✔ CSP Desktop permits same-origin engine QR media frame and update resources (25.7362ms)
+✔ CSP Desktop rejects foreign origins including the other transport (25.5479ms)
+✔ CSP retains nonced bootstrap and engine with closed inline execution and framing boundaries (23.1178ms)
+✔ frame safely serializes nonce and bootstraps only the actual parent storage (26.609ms)
+✔ frame preview whitelist parent message identity and unload cleanup are enforced (22.112ms)
+✔ frame load errors timeouts and factory failure report visible fail-open errors (25.3712ms)
+✔ update checks are user-triggered real bounded lookups with official fallback and read-only result (32.9609ms)
+✔ update network malformed version oversized and body failures stay unknown (161.1601ms)
+✔ frame terminal callbacks clean up even if the parent stops accepting messages (35.4551ms)
+✔ update deadlines bound hanging fetch and hanging response body without hidden requests (57.2492ms)
+✔ update mirror success keeps current comparison truthful including semver prereleases (119.251ms)
+✔ formal 550C frames take fresh saved output gains without mutating preferences (22.3263ms)
+✔ draft 550C gain payload is source-origin-nonce bound, bounded and isolated from saved gain (21.3167ms)
+✔ 550c choices survive normalization without changing existing random default (1.8882ms)
+✔ 550c owns one act and never appends or substitutes a video pool (1.0579ms)
+✔ 550c frame completes once, waits for clientReady, destroys listeners and frame (9.9068ms)
+✔ 550c ignores foreign source, origin, nonce and protocol version (2.2017ms)
+✔ 550c error fails open, retains a diagnostic and does not burn session (2.0704ms)
+✔ 550c missing ready and whole-show timeouts are failures with full cleanup (5.6529ms)
+✔ 550c structured route error preserves the actual message (6.1243ms)
+✔ an unavailable explicitly selected 550c engine fails open instead of playing an unrelated pool (2.3445ms)
+✔ the parent native-caption override is removed on dispose (4.1934ms)
+✔ dispose during 550c destroys frame before any callback and leaves no timers (3.7662ms)
+✔ defaults are pure original preferences with the existing music library retained (21.7043ms)
+✔ validate returns the same normalized snapshot as save without mutating any storage (8.4786ms)
+✔ settings bridge reads original defaults without mounting or writing (4.8777ms)
+✔ settings write normalizes numeric preferences and preserves unrelated and omitted keys (4.7811ms)
+✔ settings write rolls back earlier and attempted keys when any storage write fails (5.7764ms)
+✔ music library rename and remove preserve metadata and move current to next track (4.3186ms)
+✔ QR generation uses the original encoder and never persists before write (17.2228ms)
+✔ music import retains native type and size validation and reports explicit errors (5.6617ms)
+✔ disposed settings reject mutations and pending imports cannot persist after disposal (5.6211ms)
+✔ native metadata import selects and enables the first track and keeps later selections (13.4095ms)
+✔ saved resident wallpaper consumes image/color/opacity in its own noninteractive backdrop (14.2165ms)
+✔ disabled wallpaper creates no owned layer and transparent color-only wallpaper keeps zero opacity (7.8527ms)
+✔ wallpaper decode failure releases image callbacks/src while retaining the configured fallback color (3.1168ms)
+✔ initially hidden wallpaper remains unloaded until visible and pagehide removes every owned resource (2.7989ms)
+✔ draft preview replaces only its wallpaper and on end restores exactly one saved backdrop (10.3669ms)
+✔ a disabled-wallpaper draft removes the saved image until the preview completes (5.4222ms)
+✔ ripples consumes real pointer coordinates without replacing saver media; deliberate input wakes and releases it (7.9418ms)
+✔ attract consumes real pointer coordinates without replacing saver media; deliberate input wakes and releases it (4.2021ms)
+✔ lens consumes real pointer coordinates without replacing saver media; deliberate input wakes and releases it (6.4086ms)
+✔ random resolves to one supported effect per saver appearance and none retains movement wake (7.0448ms)
+✔ reduced-motion on suppresses pointer animation and preserves movement wake (5.688ms)
+✔ reduced-motion auto suppresses pointer animation and preserves movement wake (3.7067ms)
+✔ live OS reduced-motion change clears already queued pointer frames and unregisters on wake (3.1563ms)
+✔ pointer bursts coalesce to one frame, stay bounded, and park once the last decoration fades (6.5899ms)
+✔ hide tears down pointer/backdrop resources; visible resumes saved wallpaper with a fresh idle deadline (7.5777ms)
+✔ twenty saver enter/exit cycles do not accumulate frames, nodes or event handlers (6.552ms)
+✔ rescan preserves 0.8.2 IDs when an earlier name appears, a file disappears, and the repository restarts (221.9202ms)
+✔ streamed import detects identical bytes and preserves an existing file on a name collision (106.4309ms)
+✔ import rejects traversal, Windows device and alternate-stream names, SVG and mismatched file signatures without publishing files (22.0988ms)
+✔ file and total byte quotas fail closed, including two simultaneous streamed imports (58.8631ms)
+✔ interrupted streams and denied writes leave no published or temporary import and keep the library usable (58.6039ms)
+✔ corrupt or unreadable identity registries block imports without replacing original registry bytes (19.7024ms)
+✔ a linked pool directory is never scanned or written outside the managed media root (19.7089ms)
+✔ a per-pool entry limit preserves accepted bytes and rejects additional distinct imports (45.6909ms)
+✔ a stalled import times out, releases its queue and removes its temporary file (77.4493ms)
+✔ a registry commit failure after publication rolls back only the new file and reports failure (50.0214ms)
+✔ a full historical identity registry stays readable and blocks a new publication without losing tombstones (84.7955ms)
+✔ legacy numbering skips formerly oversized entries while retaining zero-byte legacy slots (31.6791ms)
+✔ a hash stored in the identity registry never substitutes for hashing the current bytes (85.9594ms)
+✔ an already-hashed leaf swapped for a link never becomes a duplicate or an outside read (81.645ms)
+✔ distinct on-disk Unicode normalization variants preserve distinct legacy IDs across rescan and restart (45.9598ms)
+✔ Unicode-equivalent imported filenames report the exact new file with a unique ID (41.9514ms)
+✔ mime and kind are derived from the extension, never from the request (1.6499ms)
+✔ safeId accepts opaque ids and refuses traversal-shaped input (0.5279ms)
+✔ buildMediaPlan assigns stable ids and keeps the absolute path host-side (2.9226ms)
+✔ resolveMedia only resolves ids that exist in the allowlist (0.5731ms)
+✔ parseRange handles closed, open and suffix ranges (0.8845ms)
+✔ parseRange refuses malformed, multi-range and unsatisfiable requests (0.823ms)
+✔ mediaIds returns only what a settings card needs (0.3941ms)
+▶ audio gain mixing preserves legacy levels and applies one bounded master/type multiplier
+  ✔ absent preferences preserve every original source level (1.6858ms)
+  ✔ one master gain multiplies every distinct source without cross-group bleed (0.2857ms)
+  ✔ mute affects output without overwriting remembered ratios (0.2746ms)
+  ✔ defensive playback mixing clamps numeric levels and ignores nonnumeric values (0.2352ms)
+  ✔ untrusted object shapes and inherited fields never silently change playback gain (0.3913ms)
+✔ audio gain mixing preserves legacy levels and applies one bounded master/type multiplier (5.5067ms)
+✔ legacy config gains additive unity defaults without changing any original level (3.676ms)
+✔ single audio schema validates bounded ratios and object shape with exact field paths (2.9477ms)
+✔ saved audio preferences normalize idempotently and mute never erases remembered source ratios (0.4768ms)
+✔ runtime plan multiplies legacy video levels exactly once and carries distinct source gains without changing config (0.6863ms)
+✔ actual Host draft preview carries mixer gains into the 550C act without saving audio or changing digest (822.3054ms)
+✔ audio known preferences stay canonical while future siblings merge and survive normalization (0.6994ms)
+✔ tolerant legacy audio reads clamp ratios but never bake mute into stored preferences (0.3189ms)
+✔ legacy random remains a two-way clip/suite draw (2.505ms)
+✔ random-all selects each engine from one uniform three-way draw (0.2776ms)
+✔ an explicit engine choice does not consume randomness (0.1583ms)
+✔ real filesystem restart blocks unresolved retained generations after publication and restore faults (52.3063ms)
+✔ a lone retained candidate blocks migration without selecting or deleting its bytes (1.7049ms)
+✔ a missing config with missing recovery scan never becomes migration permission (0.7601ms)
+✔ a missing config with EACCES recovery scan never becomes migration permission (0.7997ms)
+✔ external bytes changed at write survive and the draft is reported as a conflict (2.1512ms)
+✔ external bytes changed at rename survive and the draft is reported as a conflict (2.9685ms)
+✔ an external file appearing after capture is never overwritten and both captured and draft bytes remain (1.5099ms)
+✔ an external file created during first migration wins without being replaced by defaults (0.9538ms)
+✔ a deleted config at capture is a conflict and is not silently recreated (0.819ms)
+✔ read EIO preserves original bytes and the failed queue accepts a later save (1.0378ms)
+✔ write EIO preserves original bytes and the failed queue accepts a later save (0.8161ms)
+✔ rename EIO preserves original bytes and the failed queue accepts a later save (0.8814ms)
+✔ link EIO preserves original bytes and the failed queue accepts a later save (1.0114ms)
+✔ a read failure on the captured generation restores exact bytes and leaves the baseline intact (1.2488ms)
+✔ publication failure plus restore failure reports retained paths without overwriting a competing file (1.1473ms)
+✔ missing no-clobber fs capability fails explicitly before changing any file (0.4664ms)
+✔ real filesystem capture and no-clobber publication preserve a rename-time external edit (51.4529ms)
+✔ an exclusive staging collision never deletes the other candidate (1.0187ms)
+✔ a raw formatting-only external edit requires reload and preserves those bytes (1.5694ms)
+✔ independent repositories interleaving at capture preserve the winning generation (4.0844ms)
+✔ a successful publication removes only its owned candidate and captured paths (1.8303ms)
+✔ real filesystem no-clobber publication preserves a new canonical file after capture (22.285ms)
+✔ unknown group additions merge with existing extension siblings through normalization and save (7.2991ms)
+✔ unreadable config never triggers legacy migration or an initial/default save (1.0791ms)
+✔ a corrupt file with failed backup remains byte-identical through init and later save (0.6399ms)
+✔ an absent file migrates once, and normalized persistence is idempotent (0.9454ms)
+✔ serialized saves enforce expectedDigest and retain changes after stale-window conflict (1.7708ms)
+✔ external file edits produce a conflict instead of being overwritten (0.7175ms)
+✔ invalid known fields and future schemas fail validation without changing the baseline (0.9206ms)
+✔ failed atomic writes preserve the in-memory baseline as well as disk bytes (0.6976ms)
+✔ normalize clamps numbers and records a warning without throwing (2.0067ms)
+✔ normalize is total: junk becomes a usable config (1.1031ms)
+✔ migration ORs enabled and maps each owner's fields (1.4984ms)
+✔ both legacy plugins disabled means the boot stays disabled (0.3241ms)
+✔ no legacy votes means the default is enabled (0.2865ms)
+✔ configDigest is stable and changes with the config (0.8061ms)
+✔ toRuntimePlan is JSON-safe and carries the route base (1.6456ms)
+✔ readConfigFile reports missing, corrupt and valid files (68.3425ms)
+✔ corrupt backup failure explicitly blocks overwriting the original bytes (1.212ms)
+✔ a non-ENOENT read failure is not an absent config or migration permission (0.3673ms)
+✔ normalization preserves unknown media and advanced settings across repeated migrations (0.4026ms)
+▶ shared generation publication owns no-clobber commit and recovery through one interface
+  ✔ missing and existing generations publish exact candidate bytes (25.1951ms)
+  ✔ external revision written at final capture survives with its exact bytes (32.6396ms)
+  ✔ a new canonical file at final link is never overwritten and both displaced generations remain (19.8767ms)
+  ✔ unsupported link never falls back to overwrite and leaves existing bytes unchanged (6.198ms)
+  ✔ publication EIO restores an old generation through a no-clobber link (12.4855ms)
+✔ shared generation publication owns no-clobber commit and recovery through one interface (99.7033ms)
+✔ asset registry final-publication competition preserves external bytes and rolls back only new media (116.3844ms)
+✔ seed final-publication competition preserves external deletion history into a later bundle (49.2879ms)
+▶ a missing generation requires a readable scoped recovery scan before first publication
+  ✔ missing (2.4395ms)
+  ✔ EACCES (2.0991ms)
+  ✔ unrelated sibling generations never block a clean target (5.7654ms)
+✔ a missing generation requires a readable scoped recovery scan before first publication (11.4775ms)
+✔ lost canonical generation stays recovery-blocked after a real filesystem restart (10.6092ms)
+✔ asset restart with displaced identity history blocks import without inventing legacy IDs (94.7441ms)
+✔ seed restart with displaced deletion history never resurrects deleted defaults (28.7893ms)
+✔ real installed Cordis/WebServer/Connection serve Nexus 550c and own its lifecycle (1098.9546ms)
+✔ an occupied optional music path preserves the existing file and keeps Nexus serving (615.3109ms)
+✔ the package icon is a PNG inside the 256 KiB host limit (1.9967ms)
+✔ all three provided sizes are shipped and ordered (1.8727ms)
+✔ the settings card draws the small icon from its own route (1.4397ms)
+✔ the summary view carries the icon beside its one-liner (1.4524ms)
+✔ codec metadata reads structural declarations rather than a filename or payload substring (7.0933ms)
+✔ WebM track metadata requires the real video TrackEntry and CodecID (1.6147ms)
+✔ malformed, truncated and hostile-sized metadata stays unknown under explicit read and iteration bounds (16.0969ms)
+✔ MP4 metadata can seek over a large payload without reading it (0.6122ms)
+✔ real repository publishes fresh local codec metadata without persisting it or changing stable IDs (78.0668ms)
+✔ unknown WebM CodecIDs never resolve inherited object properties (1.3638ms)
+✔ bundled H.264 and 4K AV1 declarations are read from real containers with bounded bytes (10.2334ms)
+✔ a hostile codec declaration remains a JSON-safe inventory entry without rewriting its source (24.8423ms)
+✔ codec read failure closes its verified handle and leaves the inventory usable (24.7859ms)
+✔ path replacement during codec reads never publishes metadata from the displaced handle (57.5464ms)
+✔ codec identifiers preserve their exact bytes instead of masking the high bit (0.7971ms)
+✔ an MP4 codec declaration belongs to a verified video media handler (0.6678ms)
+✔ MP4 ignores audio declarations while accepting a video handler placed after stsd (0.7078ms)
+✔ WebP RIFF declarations validate all chunks and odd-byte padding (0.7723ms)
+✔ WebP chunk declarations remain inside the declared RIFF parent span (0.3489ms)
+✔ repeat avoidance is additive, opt-in and described by the single config schema (4.4204ms)
+✔ normalization and runtime plans preserve the opt-in flag and unknown media extensions without changing saved input (1.9192ms)
+✔ default random selection keeps the original independent-draw behavior (1.8835ms)
+✔ opt-in random selection avoids the immediately preceding item without mutating a frozen plan or storage (1.0487ms)
+✔ repeat history is independent per pool and per plan so draft previews never change another session draw (2.4376ms)
+✔ an explicit fixed selection stays fixed even with repeat avoidance enabled (0.9763ms)
+✔ disabled names and IDs, empty pools and one-item pools remain authoritative (0.8964ms)
+✔ a missing fixed item falls back to the same eligible nonrepeating pool (0.9571ms)
+✔ native BGM preview multiplies original preference exactly once with element fallback (24.0913ms)
+✔ native BGM preview multiplies original preference exactly once with WebAudio (6.8396ms)
+✔ native gate beep scales its original envelope and zero gain creates no oscillator/context (3.0066ms)
+✔ native speech gain preserves sequencing and muted speech emits no utterance (3.1952ms)
+✔ derived UEG WAV consumer applies voice gain and mute before playing with no parent preference writes (4.6627ms)
+✔ actual 550C renderer sends its resolved playback gain only to its owned origin (5.7361ms)
+✔ pagehide cancels a pending global preview with no owner and late results stay inert (7.3945ms)
+✔ hiding an active preview ends once and restores the saved owner without replay on restore (9.5168ms)
+✔ a preview response arriving while hidden preserves the saved owner and reports no start (3.501ms)
+✔ preview end is emitted exactly once after saved services return and superseded owners stay silent (3.9217ms)
+✔ preview HTTP failure and pending cancellation have observable single end events (3.2682ms)
+✔ ephemeral 550C init carries the private draft in a same-origin message after frame load (5.3357ms)
+✔ Q-PREVIEW-01: preview returns a Promise and latest request wins even when old fetch ignores abort (3.6092ms)
+✔ preview draft POST omits engineSettings and restores saved resident services without marker writes (4.9578ms)
+✔ dispose cancels a pending preview Promise and ignores a response arriving after teardown (3.0702ms)
+✔ global preview works while saved enabled is false and returns to the disabled state (2.931ms)
+✔ preview plan errors preserve the existing owner and report failure (2.6142ms)
+✔ hiding a playing boot releases media and resumes only saved resident services when visible (13.6483ms)
+✔ an initially hidden page creates no boot surface and no background polling timer (3.9919ms)
+✔ pagehide disposes all owner resources and repeated pagehide/dispose leaves no listeners (6.2277ms)
+✔ revealed boot without a saver stops all boot polling after handoff (3.2611ms)
+✔ Q-STATE-01: activity postpones saver until thirty seconds after the last input (5.8662ms)
+✔ Q-STATE-02: empty saver pool leaves no layer or lock (3.2336ms)
+✔ Q-STATE-02: all-disabled saver pool leaves no layer or lock (2.9936ms)
+✔ Q-STATE-02: saver decode error releases its video, mask and scroll lock (3.5219ms)
+✔ Q-STATE-03: session gate suppresses only boot, retaining the saver owner (3.0259ms)
+✔ Q-STATE-03: daily gate suppresses only boot, retaining the saver owner (2.9326ms)
+✔ host release plan reports the installed package version (2.3383ms)
+✔ browser runtime API reports the installed package version (8.2547ms)
+✔ trust fence is fail-closed when the connection service is absent or throws (1.9167ms)
+✔ boot.js, plan.json and health are served from the route table (5.2986ms)
+✔ config GET and POST round-trip through the same route (2.3302ms)
+✔ config POST reports invalid JSON as 400 and oversized bodies as 413 (1.6278ms)
+✔ diag POST appends browser evidence and rejects other methods (1.148ms)
+✔ media route streams 200, 206, HEAD and refuses unknown ids (26.6807ms)
+✔ a rejected request never reaches the handler (0.6709ms)
+✔ mountRoutes unwinds on failure and disposes in reverse order (0.8002ms)
+✔ buildRows emits one style, two globals and one inline script (1.7768ms)
+✔ buildRows refuses to emit an empty runtime (0.5746ms)
+✔ contribute adds the rows once and is a no-op afterwards (0.3535ms)
+✔ contribute yields when a legacy plugin is still injecting (0.2637ms)
+✔ legacy detection also catches an old script URL and root node (0.1895ms)
+✔ contribute does not throw on a missing table (0.1396ms)
+✔ boot arms, plays, waits for clientReady and clip end, then reveals (9.4595ms)
+✔ a renderer failure still reveals instead of removing the layer early (2.6998ms)
+✔ session mode skips a boot already played in this tab (3.3134ms)
+✖ public preview entry survives skipped sessions and fully disposed instances (5.4593ms)
+✔ manual runtime loading exports the preview entry without starting an old plan (1.8313ms)
+✔ disable after a preview response prevents a late unowned restart (3.5791ms)
+✔ disable while preview plan is pending prevents a late runtime restart (2.3704ms)
+✔ the session marker is scoped to the host apply session (2.3738ms)
+✔ an empty media pool fails open without burning the session (2.3006ms)
+✔ ?dbn=off leaves the app alone (2.4759ms)
+✔ saver enters after idle and wakes on pointer input (3.3688ms)
+✔ idle saver waits while a chat Turn runs and resumes after it finishes (5.0356ms)
+✔ idle saver remains usable when the chat marker query throws (2.0214ms)
+✔ dispose removes every listener it added (2.2449ms)
+✔ the boot overlay renders no diagnostic or skip copy (1.4981ms)
+✔ a missing or disabled explicit clip falls back to the usable pool (1.4949ms)
+✔ a suite scene act runs first and hands over to the animation pool (3.0523ms)
+✔ the scene renderer owns one timeline and cancels it on dispose (1.4786ms)
+✔ preview inherits client-ready and reveals without a second announce (13.6757ms)
+✔ the suite renderer validates nonce and source before finishing (1.9913ms)
+✔ saver hint renders readable noninteractive guidance independently of disabled pointer effects and leaves on wake (12.3952ms)
+✔ disabled saver hint creates no guidance DOM or independent timer (3.3433ms)
+✔ particles captures the current renderer before release, actually draws distinct frame slices, and never delays unlock (6.5533ms)
+✔ fall captures the current renderer before release, actually draws distinct frame slices, and never delays unlock (4.7168ms)
+✔ glitch captures the current renderer before release, actually draws distinct frame slices, and never delays unlock (4.2506ms)
+✔ disabled/unknown exit effect preserves immediate media teardown without allocating a snapshot: {"breakEffect":false} (3.0011ms)
+✔ disabled/unknown exit effect preserves immediate media teardown without allocating a snapshot: {"breakStyle":"unrecognized"} (3.2887ms)
+✔ reduced motion on keeps static hint while suppressing all break-frame work even with no pointer owner (4.0234ms)
+✔ reduced motion auto keeps static hint while suppressing all break-frame work even with no pointer owner (3.4072ms)
+✔ random break style is resolved for each dismissal rather than installation or pointer motion (9.5022ms)
+✔ captureFails never leaves a captured bitmap, overlay, lock, or delayed wake (5.642ms)
+✔ renderFails never leaves a captured bitmap, overlay, lock, or delayed wake (2.7833ms)
+✔ a deliberate key dismissal runs the configured exit while movement-only wake allocates no break work (5.0493ms)
+✔ hidden, pagehide and explicit dispose cancel an already rendering break and all canvas backing stores (8.0427ms)
+✔ a reduced-motion change during exit releases the active canvas and its system preference listener (3.0226ms)
+✔ the hard exit deadline releases resources even when requestAnimationFrame never fires (2.9252ms)
+✔ Q-AMBIENT-CROP-01 keeps object-fit cover composition for portrait video (3.9666ms)
+✔ Q-AMBIENT-CROP-01 keeps object-fit cover composition for ultrawide video (3.0547ms)
+✔ Q-AMBIENT-CROP-01 keeps object-fit cover composition for portrait image (3.3894ms)
+✔ Q-AMBIENT-CROP-01 keeps object-fit cover composition for same-aspect video (4.347ms)
+✔ missing intrinsic dimensions retain fail-open immediate wake without retaining a bitmap (5.7261ms)
+✔ large viewport capture and twenty repeated exits bound canvas memory and leave one idle timer only (47.843ms)
+✔ the bundled suite scene is readable and sanitized (1.6855ms)
+✔ scene ids are an allowlist, not a path (0.646ms)
+✔ a first run copies every bundled file and records it (42.9193ms)
+✔ dotfiles are never seeded (28.2539ms)
+✔ a second run copies nothing (38.589ms)
+✔ a file the user deleted is not resurrected (37.8968ms)
+✔ a user file with the same name is left alone (22.0784ms)
+✔ a missing bundle directory is not an error (7.8742ms)
+✔ a seed racing with a newly created user file never overwrites it (28.1122ms)
+✔ a seed refuses a junction pool and leaves outside files and directories untouched (28.7775ms)
+✔ a corrupt seeding marker preserves its exact bytes and never resurrects defaults (14.0458ms)
+✔ actual Host imports media without saving config and rescan never reassigns a disabled legacy ID (1043.3019ms)
+✔ actual Host applies its trust fence and structured filename/type validation to media operations (579.1356ms)
+✔ actual Host will not follow a pool directory replaced by a junction after the inventory was built (520.1055ms)
+✔ asset codec declarations remain independent of visibility probes and browser decoding (2201.4617ms)
+✔ actual Host preview uses an unsaved draft and never changes saved JSON, digest or live plan (882.9971ms)
+✔ actual Host rejects stale saves with 409 and exposes validation paths with 422 (346.2199ms)
+✔ Suite preview frame receives the draft while the saved Suite plan stays unchanged (618.2857ms)
+▶ actual Host validates every explicit falsy config envelope instead of previewing defaults
+  ✔ config=null (1.7722ms)
+  ✔ config=false (1.4039ms)
+  ✔ config=0 (1.8628ms)
+  ✔ config="" (2.2016ms)
+✔ actual Host validates every explicit falsy config envelope instead of previewing defaults (369.4654ms)
+✔ ephemeral Suite fallback does not append persistent diagnostics (279.734ms)
+✔ music UI passes cancellation through real WAV decoding, total deadline, quota rollback and all cleanup boundaries (2896.9754ms)
+✔ Studio uses actual React tabs with opaque themes, 44px controls, container layout and restored preview focus (3676.9031ms)
+✔ asset metadata probes only visible cards, caps concurrency at two and cancels on section leave (1732.8213ms)
+✔ QR import keeps prior draft through timeout navigation unmount and late decode without persistent writes (1628.5262ms)
+✔ identity photo validates 5MiB/16MP, preserves the real 256 JPEG crop and cancels failed or stale reads (2418.4793ms)
+✔ Suite audio adapter is a strict, fail-closed derived-source transformation (2.4918ms)
+✔ original Suite synth and decoded effects apply one group gain and zero mix creates no synth graph (9.5329ms)
+✔ Suite decoded voice and bed preserve original timing while applying their own final gains (6.7125ms)
+✔ both Suite speech constructors multiply original voice level rather than changing remembered preferences (4.8315ms)
+✔ Suite BGM uses one music gain through fade-in, duck, crossfade and stop (11.3484ms)
+✔ Suite video and timeline audio apply video/voice/effects gain exactly once before legacy fades and FX (4.8158ms)
+✔ Suite plan and frame carry fresh playback-only scoped gains without rewriting original Suite volumes (4.9895ms)
+✔ Suite whole FX fallback preserves resolved element output when WebAudio is unavailable (5.6705ms)
+✔ Suite whole FX fallback starts silently and retains fade-in when WebAudio is unavailable (4.2069ms)
+✔ Suite whole FX fallback preserves resolved element output when WebAudio is throwing (4.4093ms)
+✔ Suite whole FX fallback starts silently and retains fade-in when WebAudio is throwing (3.55ms)
+✔ Suite whole FX graph applies the group gain once and honors fade-in at its graph sink (12.2098ms)
+✔ suite blackout is decorative even when it overlays the confirmation button (1.2077ms)
+✔ suite capture-phase confirmation handles "Enter" and cleans up (2.0424ms)
+✔ suite capture-phase confirmation handles " " and cleans up (0.7533ms)
+✔ suite capture-phase confirmation handles "Spacebar" and cleans up (1.078ms)
+✔ suite plan loads the original runtime and trims the second act only when asked (6.3741ms)
+✔ suite step hold can raise every text step above the template timing (3.5192ms)
+✔ popup hold raises only the confirm card, never the whole act (2.4462ms)
+✔ suite projection keeps sfx so the settings card can round-trip it (0.3025ms)
+✔ voicePack always projects to a pack that ships, so a fresh install is not silent (0.3991ms)
+✔ voiceFx defaults to the mechanical preset so every install sounds the same (0.2889ms)
+✔ nexus suite overrides win over the legacy suite config (0.9476ms)
+✔ the settings card can show effective legacy values without a template (2.9471ms)
+✔ the template picker lists suite and user templates (19.3138ms)
+✔ splash rewrite replaces every suite URL and leaves no old prefix (5.2011ms)
+✔ the frame document carries the suite globals and no old prefix (18.2948ms)
+✔ a suite choice owns both acts and never appends the animation pool (0.3741ms)
+✔ the vendored suite engine is found without the original package (0.9594ms)
+✔ one Nexus card renders video, suite, 550C, UEG, and asset controls in its original field style (37.4872ms)
+✔ 550C preferences stay staged until the shared top save succeeds (15.5728ms)
+✔ failed host save restores previous 550C preferences and displays the failure (15.8024ms)
+✔ generating a QR payload updates only the draft until save (11.6612ms)
+✔ selecting UEG closes the 550C splash and selecting splash closes UEG in the same draft (9.4433ms)
+✔ first music import reflects original enabled/current defaults without losing staged identity (11.0655ms)
+✔ music rows use readable ordinals while edits and selection retain track IDs (23.9568ms)
+✔ music directory copies the exact host path without saving preferences (12.9653ms)
+✔ denied clipboard selects the path for manual copy without claiming success (15.8643ms)
+✔ editing a saved ordinary field immediately restores unsaved status (16.6405ms)
+✔ saving sends a CAS digest and rebases later host and identity edits (21.9277ms)
+✔ preview consumes unsaved host and browser drafts without any config write or navigation (12.4313ms)
+✔ eight manually activated sections keep host and identity drafts and stable field IDs (36.3915ms)
+✔ undo and module reset edit only their draft and preserve unknown and legacy data (15.5003ms)
+✔ validation blocks saves and previews and exposes a focusable field issue (17.77ms)
+✔ CAS conflict restores browser settings and retains editable host and identity drafts (16.5374ms)
+✔ configuration export includes only the host draft and import stays staged with unknown data intact (25.3961ms)
+✔ invalid imported field leaves the existing draft unchanged (16.5807ms)
+✔ global reset keeps media exclusions legacy unknown extensions and music library (17.4636ms)
+✔ music deletion requires an in-card confirmation and keeps staged identity on save (21.5669ms)
+✔ recovery-blocked configuration exposes its reason and never writes either store (19.6834ms)
+✔ reread keeps the replaced local draft available through undo (13.2472ms)
+✔ identity preview and overview reflect the unsaved draft without duplicating editors (14.2242ms)
+✔ old host payload never advertises a guessed music directory (8.5765ms)
+✔ asset center fetches on demand and filters, sorts and lists actual metadata (62.0029ms)
+✔ asset selection and batch enable remain staged with stable host IDs (24.6408ms)
+✔ asset import uses raw File and actual target limits without committing preferences (24.4398ms)
+✔ asset rescan keeps disabled draft and unavailable capabilities disable import explicitly (16.2529ms)
+✔ audio mixer renders declared schema fields once in the audio zone and stages ratios without native changes (29.5215ms)
+✔ all declared scalar host preferences have exactly one editor in their schema section (17.1018ms)
+✔ global settings search includes schema-declared audio controls and jumps to their single editor (20.8217ms)
+✔ native QR validation identifies the editable identity field before saving or previewing (19.7444ms)
+✔ avoid-repeat is a searchable media draft option and resets without losing exclusions (28.488ms)
+✔ music audition passes the unsaved master-multiplied mix and preserves all preferences (19.9457ms)
+ℹ tests 433
+ℹ suites 0
+ℹ pass 431
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 35147.3247
+
+✖ failing tests:
+
+test at test\runtime.test.mjs:85:1
+✖ public preview entry survives skipped sessions and fully disposed instances (5.4593ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   clientReady: [Function: clientReady],
+  +   dispose: [Function: dispose],
+  +   error: [Getter: ''],
+  +   fail: [Function: fail],
+  +   failed: [Getter: false],
+  +   logs: [Getter] [
+  +     'idle>revealed:rest',
+  +     'revealed:rest'
+  +   ],
+  +   on: [Function: on],
+  +   phase: [Getter: 'off'],
+  +   plan: [Getter] {
+  +     advanced: {
+  +       diag: false,
+  +       trace: false
+  +     },
+  +     base: '/dsh-boot-nexus',
+  +     boot: {
+  +       clickToEnter: true,
+  +       clip: 'auto',
+  +       fadeMs: 0,
+  +       hintAfterMs: 12000,
+  +       holdMs: 0,
+  +       maxMs: 30000,
+  +       mode: 'session',
+  +       reducedMotion: 'off',
+  +       showHint: false,
+  +       sound: false,
+  +       trigger: 'auto',
+  +       volume: 0.6
+  +     },
+  +     enabled: true,
+  +     media: {
+  +       clips: [
+  +         {
+  +           id: 'clip-1',
+  +           kind: 'video',
+  +           mime: 'video/mp4',
+  +           name: 'one.mp4',
+  +           size: 1024
+  +         }
+  +       ],
+  +       disabledClips: [],
+  +       disabledSavers: [],
+  +       savers: [
+  +         {
+  +           id: 'saver-1',
+  +           kind: 'video',
+  +           mime: 'video/mp4',
+  +           name: 'rest.mp4',
+  +           size: 1024
+  +         }
+  +       ]
+  +     },
+  +     saver: {
+  +       breakEffect: true,
+  +       breakStyle: 'random',
+  +       enabled: false,
+  +       hint: true,
+  +       idleMs: 1000,
+  +       pointerEffect: 'random',
+  +       pool: 'auto',
+  +       rotateMs: 0,
+  +       sound: false,
+  +       volume: 0.5
+  +     },
+  +     schemaVersion: 2,
+  +     sessionId: 'test-session',
+  +     version: '0.1.2'
+  +   },
+  +   preview: [Function: preview],
+  +   skip: [Function: skip],
+  +   skipped: 'played-session',
+  +   state: [Getter: 'revealed'],
+  +   version: '0.9.0-rc.1'
+  + }
+  - undefined
+  
+      at TestContext.<anonymous> (file:///F:/dsh%E6%8F%92%E4%BB%B6%E5%B7%A5%E4%BD%9C%E5%8C%BA/_work/nexus-550c-20261203/test/runtime.test.mjs:90:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Object],
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+

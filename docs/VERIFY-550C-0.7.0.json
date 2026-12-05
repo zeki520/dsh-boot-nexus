@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-03T06:56:42.367Z",
+  "version": "0.7.0",
+  "baseline": "e14631ac400e6f91ba9cb3b79b2fd285bdc35a76",
+  "upstream": {
+    "repository": "yannicksong0106/dsh-550c-boot",
+    "version": "0.5.2",
+    "commit": "df7d202f62088897f476961ef87f408fb525b1ac",
+    "originalFiles": 86,
+    "originalBytes": 4046191,
+    "provenanceSHA256": "4545a84cabd4f3b59c99a4f10f4a2b29d99617bf285e8d1026a23bf9e6979f5c",
+    "sourceArchive": {
+      "path": "assets/550c-source.json.gz",
+      "bytes": 2842664,
+      "sha256": "2ae68bc365a9ec22c1e7a18a8058042ec5cf8d9f1981d8219cc7c825b0fa137d"
+    }
+  },
+  "tests": {
+    "command": "npm test",
+    "job": "bash-d7f049607f814953",
+    "exitCode": 0,
+    "tests": 149,
+    "pass": 148,
+    "fail": 0,
+    "skipped": 1,
+    "durationMs": 33793.8135,
+    "skipReason": "Windows file symlink privilege",
+    "mockIsNotDesktop": true,
+    "packageSubsuite": {
+      "tests": 6,
+      "pass": 6,
+      "realPackExtractBuild": true,
+      "restoreAll86": true,
+      "rejectArchiveTamperingBeforeWrite": true,
+      "rejectExistingFileTampering": true,
+      "runExtractedEngineTests": 21,
+      "repackRebuild": true
+    }
+  },
+  "runtime": {
+    "bytes": 64778,
+    "softBudget": 65536,
+    "sha256": "dcd97177aa5bd7f372160838c434a0e7d6d0e369321f40f113f048b10865a243",
+    "engineBytes": 287612,
+    "engineSHA256": "6f2f62a7ca06e823191a131d560e72c34b10a9c8e6bdf9f0543d0baa6e56110b",
+    "derivedUegSHA256": "0631874e9935c57d254610db3ee73884a341557d56696b5321c637314d467443"
+  },
+  "sourcePatch": {
+    "path": "docs/INTEGRATION-550C-0.7.0.patch",
+    "bytes": 221357,
+    "sha256": "395029d989590357ed2808506b917e90f9fbafba6b9e055becd2bf77ddc9ac32",
+    "diffSections": 29,
+    "reverseCheckExitCode": 0,
+    "excludes": "pristine vendored source archive and reproducible lib outputs"
+  },
+  "browserEvidence": "docs/BROWSER-EVIDENCE-550C-0.7.0.json",
+  "fullDesktopAcceptance": "not-run",
+  "coreModified": false,
+  "commitCreated": false,
+  "pushed": false,
+  "packageHash": "Recorded outside this package to avoid a self-referential hash."
+}

@@ -1,0 +1,153 @@
+{
+  "version": "0.8.0",
+  "recordedAt": "2026-12-04T16:35:45.135Z",
+  "state": "built-and-verified-before-local-installation",
+  "goal": "All three engines are configured in the original full-width Nexus plugin card; remove both Settings pages.",
+  "changes": [
+    "Use plugins.bundle.config key dsh-boot-nexus and the existing plugins.item compatibility entry.",
+    "No settings.* registrations and no upstream installSettings call.",
+    "Video, Suite, 550C, UEG, identity, photo, QR and music controls share original field styles and one Save.",
+    "Ordinary preferences staged; failed Host save restores local values; music asset operations explicitly immediate.",
+    "Original upstream inventory of 86 files and original storage keys preserved."
+  ],
+  "verification": {
+    "fullSuite": {
+      "command": "npm test && git -c core.whitespace=cr-at-eol diff --check",
+      "job": "bash-b5d89db15aa94862",
+      "exitCode": 0,
+      "total": 166,
+      "passed": 165,
+      "failed": 0,
+      "skipped": 1,
+      "skipReason": "Windows file symlink privilege not available",
+      "durationMs": 34160.5865
+    },
+    "browser": {
+      "command": "node scripts/verify-unified-card.mjs --interactions",
+      "exitCode": 0,
+      "startedAt": "2026-12-04T16:27:57.092Z",
+      "finishedAt": "2026-12-04T16:27:59.631Z",
+      "scope": "Real registered plugins.bundle.config component, real React/ReactDOM and generated 550C settings engine; in-memory Host config and recording-only preview service; no host GUI/profile access",
+      "dependencies": {
+        "react": "18.3.1",
+        "react-dom": "18.3.1",
+        "playwright": "1.58.2"
+      },
+      "browser": {
+        "channel": "msedge",
+        "headless": true,
+        "isolatedContext": true
+      },
+      "checks": [
+        "Real React and ReactDOM 18.3.1 loaded in isolated Edge",
+        "No settings.* registrations: only original plugins.item and plugins.bundle.config",
+        "Registered plugins.bundle.config BootNexusEntry renders exactly one BootNexusCard",
+        "Original video/suite controls and all required 550C controls share the same .dbn-cfg surface",
+        "Real generated 550C editor is active; unified surface has one shared Save",
+        "Actual QR encoder generates Chinese content and actual Image/FileReader/canvas crops imported photo to 256x256 without persisting draft",
+        "Saved QR matrix decodes back to exact Chinese text using real jsQR; saved photo is a real 256x256 image",
+        "Shared save stages and persists original settings, 550C edits, QR text and photo across reload",
+        "Failed shared Save keeps 550C persisted preferences unchanged",
+        "No page errors, unhandled rejections, console errors, failed or external requests"
+      ],
+      "layout": {
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "cardWidth": 1180,
+        "cardHeight": 4904,
+        "rootScrollWidth": 1178,
+        "rootClientWidth": 1178,
+        "horizontalOverflow": false
+      },
+      "assets": {
+        "qrText": "https://fixture.invalid/unified?身份=联合地球政府",
+        "decoded": "https://fixture.invalid/unified?身份=联合地球政府",
+        "modules": 33,
+        "encoderLoaded": true,
+        "decoderLoaded": true,
+        "photoWidth": 256,
+        "photoHeight": 256
+      },
+      "errors": [],
+      "warnings": [],
+      "externalRequests": [],
+      "requestsFailed": [],
+      "expectedErrors": [
+        {
+          "type": "console",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "location": {
+            "url": "http://127.0.0.1:49904/dsh-boot-nexus/config",
+            "lineNumber": 0,
+            "columnNumber": 0
+          }
+        }
+      ],
+      "registrations": [
+        {
+          "name": "plugins.item",
+          "id": "boot-nexus",
+          "key": "",
+          "component": "BootNexusEntry"
+        },
+        {
+          "name": "plugins.bundle.config",
+          "id": "",
+          "key": "dsh-boot-nexus",
+          "component": "BootNexusEntry"
+        }
+      ]
+    },
+    "independentReview": {
+      "reviewer": "97c27e40-4afe-4d7a-877b-b71b8ef4e417",
+      "verdict": "PASS",
+      "findings": [],
+      "command": "node --test test/550c-client.test.mjs test/unified-card.test.mjs test/550c-settings.test.mjs",
+      "total": 23,
+      "passed": 23,
+      "exitCode": 0,
+      "reviewedClientSha256": "0ddb45d2c46ca0a9ae353ba537487777d8fd26f00efe6a7b930cfd3014f6a23f"
+    }
+  },
+  "sources": [
+    {
+      "path": "F:/dsh插件工作区/_work/nexus-550c-20261203/src/client/index.js",
+      "sha256": "0ddb45d2c46ca0a9ae353ba537487777d8fd26f00efe6a7b930cfd3014f6a23f",
+      "bytes": 87424
+    },
+    {
+      "path": "F:/dsh插件工作区/_work/nexus-550c-20261203/src/client/550c-adapter.js",
+      "sha256": "b47cbd4ce1d1511c6d6791a580d61f0855641aab8445ff2c4138a61f2462d646",
+      "bytes": 16646
+    },
+    {
+      "path": "F:/dsh插件工作区/_work/nexus-550c-20261203/scripts/build-550c.mjs",
+      "sha256": "542a0b7931ab1f42e0435c463a4664e044c185d835f8385e2b6a2944ead13aa7",
+      "bytes": 26040
+    },
+    {
+      "path": "F:/dsh插件工作区/_work/nexus-550c-20261203/lib/550c-engine.js",
+      "sha256": "65ba2168297f94b0949910d8998a0189b820381186a396f6a9f2752291de1353",
+      "bytes": 296165
+    },
+    {
+      "path": "F:/dsh插件工作区/_work/nexus-550c-20261203/lib/runtime.js",
+      "sha256": "7cd39c49112678b7df4030bd4827c46578afbaab29973c3bf86d49520ae2b1e8",
+      "bytes": 64778
+    },
+    {
+      "path": "F:/dsh插件工作区/_work/nexus-550c-20261203/package.json",
+      "sha256": "dbb017cf9b3b0ba15e6b45b83972c20bd1e586cd50510b4a1aaaadf966e2005f",
+      "bytes": 2118
+    }
+  ],
+  "limits": [
+    "Browser acceptance uses real React/ReactDOM/Edge and generated settings bridge, but Host config service is a loopback memory fixture and previews are recorded only.",
+    "Native installed DSH GUI, cold-start exit, all-three-engine full playback, audio and performance acceptance remain pending.",
+    "No DSH core edits, no git commit or push.",
+    "dsh-standards/dsh-levels are not installed; no certification or static standards pass claimed."
+  ],
+  "screenshot": "docs/screenshots/unified-card-080.png",
+  "rollbackPackage": "C:/Users/97292/dsh-plugins/dsh-boot-nexus-0.7.1.tgz",
+  "installationReceipt": "C:/Users/97292/dsh-plugins/dsh-boot-nexus-0.8.0-INSTALLATION.json"
+}

@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "upstreamCommit": "df7d202f62088897f476961ef87f408fb525b1ac",
+  "parts": [
+    {
+      "path": "src/state.js",
+      "transforms": [
+        {
+          "label": "isolated state root",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "src/assets.js",
+      "transforms": []
+    },
+    {
+      "path": "src/show.js",
+      "transforms": []
+    },
+    {
+      "path": "src/enhance.js",
+      "transforms": []
+    },
+    {
+      "path": "src/panel.js",
+      "transforms": []
+    },
+    {
+      "path": "src/music.js",
+      "transforms": [
+        {
+          "label": "real parent storage",
+          "count": 14
+        },
+        {
+          "label": "owned document sheets",
+          "count": 1
+        },
+        {
+          "label": "native music output gain",
+          "count": 1
+        },
+        {
+          "label": "owned music style id",
+          "count": 1
+        },
+        {
+          "label": "force teardown parameter",
+          "count": 1
+        },
+        {
+          "label": "force interruption of obsolete fade",
+          "count": 1
+        },
+        {
+          "label": "release old track before replacement",
+          "count": 1
+        },
+        {
+          "label": "no stale fade on preview switch",
+          "count": 1
+        },
+        {
+          "label": "close native audio graph before losing references",
+          "count": 1
+        },
+        {
+          "label": "obsolete audio cannot fade replacement",
+          "count": 1
+        },
+        {
+          "label": "obsolete rejected play cannot stop replacement",
+          "count": 1
+        },
+        {
+          "label": "failed native graph releases context",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "src/login-css.js",
+      "transforms": []
+    },
+    {
+      "path": "src/login-ueg.js",
+      "transforms": [
+        {
+          "label": "UEG lifecycle state",
+          "count": 1
+        },
+        {
+          "label": "owned UEG frame",
+          "count": 1
+        },
+        {
+          "label": "resource root",
+          "count": 1
+        },
+        {
+          "label": "owned load handler",
+          "count": 1
+        },
+        {
+          "label": "native ready callback",
+          "count": 1
+        },
+        {
+          "label": "finish owned load handler",
+          "count": 1
+        },
+        {
+          "label": "same-origin payloads",
+          "count": 4
+        },
+        {
+          "label": "idempotent dismiss",
+          "count": 1
+        },
+        {
+          "label": "done after genuine fade",
+          "count": 1
+        },
+        {
+          "label": "authenticate nested messages",
+          "count": 1
+        },
+        {
+          "label": "immediate nested teardown",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "src/login-gate.js",
+      "transforms": [
+        {
+          "label": "muted native beep creates no graph",
+          "count": 1
+        },
+        {
+          "label": "native beep envelope gain",
+          "count": 1
+        },
+        {
+          "label": "native beep ramp gain",
+          "count": 1
+        },
+        {
+          "label": "muted native speech preserves timing",
+          "count": 1
+        },
+        {
+          "label": "native speech output gain",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "src/login-themes.js",
+      "transforms": []
+    },
+    {
+      "path": "src/login.js",
+      "transforms": [
+        {
+          "label": "real parent storage",
+          "count": 4
+        },
+        {
+          "label": "owned document sheets",
+          "count": 1
+        },
+        {
+          "label": "abortable QR image decoding",
+          "count": 1
+        },
+        {
+          "label": "UTF-8 QR bytes scoped to one segment",
+          "count": 1
+        },
+        {
+          "label": "owned login style id",
+          "count": 1
+        },
+        {
+          "label": "Nexus UEG preview",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "src/rows.js",
+      "transforms": [
+        {
+          "label": "Nexus splash preview",
+          "count": 1
+        },
+        {
+          "label": "standalone update disabled",
+          "count": 1
+        },
+        {
+          "label": "bundled upstream version",
+          "count": 1
+        },
+        {
+          "label": "no standalone POST apply",
+          "count": 1
+        },
+        {
+          "label": "remove apply action",
+          "count": 1
+        },
+        {
+          "label": "unified Nexus update notes",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "src/client.js",
+      "transforms": [
+        {
+          "label": "real parent storage",
+          "count": 6
+        },
+        {
+          "label": "owned document sheets",
+          "count": 3
+        },
+        {
+          "label": "real injected React",
+          "count": 1
+        },
+        {
+          "label": "owned row style id",
+          "count": 1
+        },
+        {
+          "label": "owned caption style id",
+          "count": 1
+        },
+        {
+          "label": "owned host style id",
+          "count": 1
+        },
+        {
+          "label": "remove standalone first-frame global",
+          "count": 1
+        },
+        {
+          "label": "remove standalone version global",
+          "count": 1
+        },
+        {
+          "label": "Nexus update route",
+          "count": 1
+        },
+        {
+          "label": "remove standalone apply route",
+          "count": 1
+        },
+        {
+          "label": "remove standalone install spec",
+          "count": 1
+        },
+        {
+          "label": "native firstframe delegation",
+          "count": 1
+        },
+        {
+          "label": "tracked native caption disposer",
+          "count": 1
+        },
+        {
+          "label": "body precedes played marker",
+          "count": 1
+        },
+        {
+          "label": "remove deferred autostart",
+          "count": 1
+        },
+        {
+          "label": "record before startup",
+          "count": 1
+        },
+        {
+          "label": "owned splash nodes",
+          "count": 1
+        },
+        {
+          "label": "idempotent splash dispose",
+          "count": 1
+        },
+        {
+          "label": "done at original final disposal",
+          "count": 1
+        },
+        {
+          "label": "finish guard after disposal",
+          "count": 1
+        },
+        {
+          "label": "retain real completion reason",
+          "count": 1
+        },
+        {
+          "label": "startup watchdog error",
+          "count": 1
+        },
+        {
+          "label": "Nexus owns every splash firstframe",
+          "count": 1
+        },
+        {
+          "label": "genuine rejection error",
+          "count": 1
+        },
+        {
+          "label": "surface actual startup error",
+          "count": 1
+        },
+        {
+          "label": "remove automatic boot and exports",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "derivedUeg": {
+    "source": "preview/ueg.html",
+    "output": "nexus-ueg.html",
+    "transforms": [
+      {
+        "label": "native nested startup errors",
+        "count": 1
+      },
+      {
+        "label": "native UEG voice output gain",
+        "count": 1
+      },
+      {
+        "label": "native UEG element gain",
+        "count": 1
+      },
+      {
+        "label": "real outer storage supplies photo",
+        "count": 1
+      },
+      {
+        "label": "guard original photo bridge origin",
+        "count": 1
+      },
+      {
+        "label": "real outer storage supplies QR",
+        "count": 1
+      },
+      {
+        "label": "all 40 legal QR versions",
+        "count": 1
+      },
+      {
+        "label": "bounded QR backing resolution and quiet zone",
+        "count": 1
+      },
+      {
+        "label": "guarded QR consumer",
+        "count": 1
+      },
+      {
+        "label": "opaque-scheme photo target",
+        "count": 1
+      }
+    ]
+  }
+}

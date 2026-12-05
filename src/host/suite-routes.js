@@ -71,11 +71,11 @@ export function createSuiteRoutes({ base, getPlan, suiteRoot, splashSource, spla
     kind: 'prefix',
     path: base,
     handler: (req, res) => {
-      const plan = getPlan()
+      const plan = getPlan(req)
       if (!plan || !plan.ok) { send(res, 404, 'text/plain; charset=utf-8', 'suite unavailable'); return }
       let decoded
       try { decoded = suffixOf(req.url) } catch { send(res, 400, 'text/plain; charset=utf-8', 'bad path'); return }
-      const prefix = base
+      const prefix = plan.base || base
       if (!decoded.startsWith(prefix + '/')) { send(res, 404, 'text/plain; charset=utf-8', 'not found'); return }
       const rel = decoded.slice(prefix.length + 1)
       if (!rel || rel.includes('..') || rel.includes('\\') || rel.includes('\0')) {
@@ -94,12 +94,13 @@ export function createSuiteRoutes({ base, getPlan, suiteRoot, splashSource, spla
           template: plan.template,
           template2: plan.template2,
           jump: plan.jump,
+          audioMix: plan.audioMix,
         })
         send(res, 200, TYPES['.html'], html)
         return
       }
       if (rel === 'splash.js') {
-        send(res, 200, TYPES['.js'], splashSource)
+        send(res, 200, TYPES['.js'], prefix === base ? splashSource : splashSource.split(base).join(prefix))
         return
       }
       if (rel === 'splash.css') {

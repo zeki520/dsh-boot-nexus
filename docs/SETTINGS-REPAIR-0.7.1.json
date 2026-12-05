@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "version": "0.7.1",
+  "updatedAt": "2026-12-04T10:25:40.395Z",
+  "request": "Restore video/suite configuration card entry points using the original layout and controls; preserve 550C settings.",
+  "rootCause": {
+    "bundleDetail": "Current host renders plugins.bundle.config keyed by package name; Nexus only registered plugins.item.",
+    "settings": "Nexus did not register a settings.section entry."
+  },
+  "change": {
+    "bundle": {
+      "name": "plugins.bundle.config",
+      "key": "dsh-boot-nexus"
+    },
+    "settings": {
+      "name": "settings.section",
+      "id": "boot-nexus",
+      "label": "开机动画"
+    },
+    "retainedLegacy": "plugins.item",
+    "component": "BootNexusEntry → BootNexusCard",
+    "ownership": "One disposer group; late declarations and re-enable supported.",
+    "cssChanged": false,
+    "cardControlsChanged": false,
+    "engine550cSettingsChanged": false,
+    "coreChanged": false
+  },
+  "verification": {
+    "red": {
+      "command": "node --test test/550c-client.test.mjs",
+      "exitCode": 1,
+      "pass": 6,
+      "fail": 3
+    },
+    "green": {
+      "command": "node --test test/550c-client.test.mjs",
+      "exitCode": 0,
+      "pass": 9,
+      "fail": 0
+    },
+    "full": {
+      "command": "npm test && git -c core.whitespace=cr-at-eol diff --check",
+      "jobId": "bash-7b8c247ab8ff4f5a",
+      "exitCode": 0,
+      "tests": 152,
+      "pass": 151,
+      "fail": 0,
+      "skip": 1,
+      "skipReason": "Windows file symlink privilege not available",
+      "durationMs": 38480.3165
+    },
+    "runtimeBytes": 64778,
+    "runtimeBudget": 65536,
+    "desktopVisual": "pending-refresh-and-observation"
+  },
+  "review": {
+    "status": "pass",
+    "agentId": "97c27e40-4afe-4d7a-877b-b71b8ef4e417",
+    "findings": "No blocker/high issues; target bundle key, settings navigation identity, shared original card, ownership cleanup, delayed declaration and re-enable reviewed.",
+    "limits": "Review fixture does not exercise real Cordis fiber or actual product GUI/rendering; manual desktop view remains pending."
+  },
+  "installation": {
+    "status": "ready-to-install",
+    "profile": "desktop",
+    "package": "C:/Users/97292/dsh-plugins/dsh-boot-nexus-0.7.1.tgz",
+    "rollback": "C:/Users/97292/dsh-plugins/dsh-boot-nexus-0.7.1-BEFORE.json"
+  }
+}

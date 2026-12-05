@@ -6,6 +6,10 @@ node_modules/
 .tmp*/
 *.bak
 *.log
+# Keep the three synthetic candidate regression evidence logs.
+!docs/REGRESSION-0.9.0-rc.1.log
+!docs/REGRESSION-0.9.0-rc.1-initial.log
+!docs/REGRESSION-0.9.0-rc.1-final.log
 
 # User-imported suite templates (media the user dropped in themselves).
 assets/suite/templates/custom-*/

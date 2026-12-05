@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-03T14:42:00+08:00",
+  "scope": "real-edge-browser-on-isolated-installed-service-composition",
+  "sourceRoot": "F:/dsh插件工作区/_work/nexus-550c-20261203/",
+  "hostVersion": "0.2.2-rc.1",
+  "browserTab": "t2c97a49f404b3ad5",
+  "viewport": {
+    "width": 1258,
+    "height": 809
+  },
+  "results": [
+    {
+      "case": "550c-auto-splash-natural-completion",
+      "status": "pass",
+      "readyAt": "2026-12-03T06:37:52.280Z",
+      "doneAt": "2026-12-03T06:37:56.907Z",
+      "revealedAt": "2026-12-03T06:37:57.824Z",
+      "failed": false,
+      "framesAfter": 0,
+      "pageErrors": [],
+      "screenshot": "C:/Users/97292/AppData/Local/Temp/dsh-wcu-browser-screenshots/c4d3faa6-db33-4ca6-89ed-56e1555c7330.png"
+    },
+    {
+      "case": "ueg-preview-natural-completion",
+      "status": "pass",
+      "readyAt": "2026-12-03T06:38:44.619Z",
+      "doneAt": "2026-12-03T06:39:09.150Z",
+      "revealedAt": "2026-12-03T06:39:10.064Z",
+      "failed": false,
+      "framesAfter": 0,
+      "pageErrors": [],
+      "screenshot": "C:/Users/97292/AppData/Local/Temp/dsh-wcu-browser-screenshots/3beec5e7-68cd-4705-a234-7ee366e9e406.png"
+    },
+    {
+      "case": "ueg-repeat-preview-nexus-skip",
+      "status": "pass",
+      "readyAt": "2026-12-03T06:40:29.064Z",
+      "skipAt": "2026-12-03T06:40:32.894Z",
+      "revealedAt": "2026-12-03T06:40:33.799Z",
+      "failed": false,
+      "framesAfter": 0,
+      "pageErrors": []
+    },
+    {
+      "case": "ueg-original-access-button",
+      "status": "not-verified",
+      "observation": "BROWSER_ELEMENT_COVERED during intro; no bypass used. Automatic completion tested separately."
+    }
+  ],
+  "retiredFixture": {
+    "origin": "http://127.0.0.1:65303",
+    "observedFailure": "550c ready timeout after fixture listener/process stopped",
+    "causeOfServerExit": "unknown",
+    "productDefectEstablished": false
+  },
+  "notRun": [
+    "full current desktop profile cold start/restart",
+    "actual product React settings interactions",
+    "audible output / audio autoplay quality",
+    "native titlebar / DPI / resize",
+    "CPU / GPU / memory measurements",
+    "other independently enabled boot plugin load-order matrix",
+    "manual UEG Enter / Escape"
+  ],
+  "currentGuiTouched": false,
+  "currentGuiUrl": "http://127.0.0.1:55093",
+  "note": "Fixture clientReady, controls and diagnostics are test-only. No claim of full Desktop acceptance."
+}

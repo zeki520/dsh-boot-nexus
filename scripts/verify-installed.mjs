@@ -9,14 +9,16 @@
  */
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { homedir } from 'node:os'
+
 import { isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /* Point DSH_PROFILE_DIR at another profile directory to verify that install.
  * DSH_PROFILE is usually just the profile *name* ("desktop"), so ignore it. */
 const override = process.env.DSH_PROFILE_DIR
-const profile = override && isAbsolute(override) ? override : join(homedir(), '.dsh', 'profiles', 'desktop')
+assert.ok(override && isAbsolute(override), 'Set an absolute DSH_PROFILE_DIR explicitly before verification')
+assert.ok(process.env.DSH_HOME && isAbsolute(process.env.DSH_HOME), 'Set an absolute DSH_HOME explicitly; apply() may seed media and config')
+const profile = override
 const packageRoot = join(profile, 'node_modules', 'dsh-boot-nexus')
 const require = createRequire(join(profile, 'node_modules') + '/')
 const mod = await import(pathToFileURL(join(packageRoot, 'src', 'index.js')).href)
@@ -55,13 +57,16 @@ assert.equal(plan.media.savers.length, 7, `savers ${plan.media.savers.length}`)
 assert.equal(plan.media.clips[0].path, undefined, 'absolute path must not leak into the plan')
 assert.equal(rows.some((r) => JSON.stringify(r).includes('dsh-startup-root')), false)
 assert.equal(plan.acts.length >= 1, true, `acts ${plan.acts.length}`)
-assert.ok(['pool', 'suite'].includes(plan.acts[0].kind), `first act ${plan.acts[0].kind}`)
+assert.ok(['pool', 'suite', '550c'].includes(plan.acts[0].kind), `first act ${plan.acts[0].kind}`)
 if (plan.acts[0].kind === 'suite') {
   assert.match(plan.acts[0].suite.base, /\/dsh-boot-nexus\/suite\/[0-9a-f]{64}$/)
   assert.equal(plan.acts[0].suite.act1Id, 'archive-warm')
   assert.equal(typeof plan.acts[0].suite.act2Id, 'string')
   assert.ok(plan.acts[0].suite.act2Id.length > 0, 'suite act2 id must be configured')
   assert.equal(plan.acts[0].suite.trimMs, 0)
+} else if (plan.acts[0].kind === '550c') {
+  assert.equal(plan.acts.length, 1)
+  assert.equal(plan.acts[0].engine.url, plan.engine550c.url)
 } else {
   assert.equal(plan.acts[0].pool, 'clips')
 }
@@ -125,9 +130,26 @@ assert.equal(boot.status, 200)
 assert.match(boot.body, /function dbnBootMain/)
 assert.equal(boot.headers.ETag, '"dbn-' + pkg.version + '"')
 
+assert.match(plan.engine550c.base, /^\/dsh-boot-nexus\/550c\/[0-9a-f]{64}$/)
+assert.equal(plan.engine550c.timeoutMs, 180000)
+assert.equal(configBody.engine550c.upstreamVersion, '0.5.2')
+const engineRoute = routes.find(route => route.kind === 'prefix' && route.path === plan.engine550c.base)
+assert.ok(engineRoute, 'third-engine prefix registered')
+const frame = await call({ ...engineRoute, path: plan.engine550c.url })
+assert.equal(frame.status, 200)
+assert.match(frame.body, /__DBN_550C_FACTORY__/)
+const engine = await call({ ...engineRoute, path: plan.engine550c.base + '/engine.js' }, 'HEAD')
+assert.equal(engine.status, 200)
+assert.equal(Number(engine.headers['Content-Length']) > 200000, true)
+const ueg = await call({ ...engineRoute, path: plan.engine550c.base + '/ueg/' }, 'HEAD')
+assert.equal(ueg.status, 200)
+
 console.log(JSON.stringify({
   ok: true,
   version: plan.version,
+  verificationLayer: 'installed-package-with-synthetic-Cordis-context',
+  browserVerified: false,
+  engine550c: { frame: frame.status, engineHead: engine.status, uegHead: ueg.status, upstreamVersion: configBody.engine550c.upstreamVersion },
   rows: rows.map((r) => r.kind),
   clips: plan.media.clips.map((c) => c.id),
   savers: plan.media.savers.map((s) => s.id),

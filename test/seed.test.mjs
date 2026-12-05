@@ -76,3 +76,35 @@ test('a missing bundle directory is not an error', async () => {
   const result = await seedBundledMedia({ bundleDir: join(mediaRoot, 'nope'), mediaRoot })
   assert.deepEqual(result.copied, [])
 })
+
+test('a seed racing with a newly created user file never overwrites it', async (t) => {
+  const bundleDir = await makeBundle(), mediaRoot = tempRoot()
+  t.after(() => fsp.rm(bundleDir, { recursive: true, force: true }))
+  t.after(() => fsp.rm(mediaRoot, { recursive: true, force: true }))
+  const dest = join(mediaRoot, 'clips', 'a.mp4')
+  await seedBundledMedia({ bundleDir, mediaRoot, fs: { ...fsp, copyFile: async (from, to, flags) => {
+    if (to === dest) await fsp.writeFile(dest, 'racing-user-original')
+    return fsp.copyFile(from, to, flags)
+  } } })
+  assert.equal(await fsp.readFile(dest, 'utf8'), 'racing-user-original')
+})
+
+test('a seed refuses a junction pool and leaves outside files and directories untouched', async (t) => {
+  const bundleDir = await makeBundle(), mediaRoot = tempRoot(), outside = tempRoot()
+  for (const path of [bundleDir, mediaRoot, outside]) t.after(() => fsp.rm(path, { recursive: true, force: true }))
+  await fsp.symlink(outside, join(mediaRoot, 'clips'), process.platform === 'win32' ? 'junction' : 'dir')
+  const result = await seedBundledMedia({ bundleDir, mediaRoot })
+  assert.deepEqual(await fsp.readdir(outside), [])
+  assert.equal(result.copied.some((key) => key.startsWith('clips/')), false)
+})
+
+test('a corrupt seeding marker preserves its exact bytes and never resurrects defaults', async (t) => {
+  const bundleDir = await makeBundle(), mediaRoot = tempRoot()
+  for (const path of [bundleDir, mediaRoot]) t.after(() => fsp.rm(path, { recursive: true, force: true }))
+  const original = '{ corrupt deletion history'
+  await fsp.writeFile(join(mediaRoot, SEED_MARKER), original)
+  const result = await seedBundledMedia({ bundleDir, mediaRoot })
+  assert.deepEqual(result.copied, [])
+  assert.equal(await fsp.readFile(join(mediaRoot, SEED_MARKER), 'utf8'), original)
+  assert.deepEqual((await fsp.readdir(mediaRoot)).sort(), [SEED_MARKER])
+})

@@ -20,6 +20,8 @@ function dbnMediaUrl(plan, entry) {
   return url
 }
 
+var dbnRecentRandomMedia = new WeakMap()
+
 function dbnPickMedia(plan, poolName) {
   var pool = poolName === 'savers' ? plan.media.savers : plan.media.clips
   if (!Array.isArray(pool)) return null
@@ -47,7 +49,19 @@ function dbnPickMedia(plan, poolName) {
     usable.push(entry)
   }
   if (usable.length === 0) return null
-  return usable[Math.floor(Math.random() * usable.length)]
+  var avoidRepeat = plan.media.avoidRepeat === true
+  var previousByPool = avoidRepeat ? dbnRecentRandomMedia.get(plan) : null
+  var previousId = previousByPool && previousByPool[poolName]
+  var choices = usable
+  if (avoidRepeat && usable.length > 1 && previousId !== undefined) {
+    choices = usable.filter(function (entry) { return entry.id !== previousId })
+  }
+  var selected = choices[Math.floor(Math.random() * choices.length)]
+  if (avoidRepeat) {
+    if (!previousByPool) { previousByPool = {}; dbnRecentRandomMedia.set(plan, previousByPool) }
+    previousByPool[poolName] = selected.id
+  }
+  return selected
 }
 
 function dbnCreateVideoRenderer(doc, plan, entry, options) {

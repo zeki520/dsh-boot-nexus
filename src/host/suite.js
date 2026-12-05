@@ -2,6 +2,8 @@ import { createRequire } from 'node:module'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveAudioMix } from '../shared/audio-mix.js'
+import { rewriteSuiteAudio } from './suite-audio.js'
 
 const require = createRequire(import.meta.url)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -147,7 +149,7 @@ export function rewriteSplash(source, base) {
   if ((rewritten.match(new RegExp(escapeRe(base), 'g')) || []).length < count) {
     throw new Error('splash prefix rewrite lost occurrences')
   }
-  return rewritten
+  return rewriteSuiteAudio(rewritten)
 }
 
 function escapeRe(value) {
@@ -227,6 +229,9 @@ export function buildSuitePlan({ home, suiteRoot, routeBase, token, nonce, act1,
   const secondDuration = Math.max(0, Number(template2 && template2.duration) || 0)
 
   const base = `${routeBase}/suite/${token}`
+  const audio = config && config.audio && typeof config.audio === 'object' && !Array.isArray(config.audio) ? config.audio : {}
+  const globalMix = resolveAudioMix(audio)
+  const audioMix = { ...resolveAudioMix({ ...audio, masterVolume: globalMix.suite }), suite: globalMix.suite }
   return {
     ok: true,
     base,
@@ -238,6 +243,7 @@ export function buildSuitePlan({ home, suiteRoot, routeBase, token, nonce, act1,
     act2Id: second ? secondId : '',
     trimMs,
     config: projectSuiteConfig(merged),
+    audioMix,
     durationMs: Math.min(600000, Math.max(30000, firstDuration + secondDuration + 15000)),
   }
 }
@@ -302,7 +308,8 @@ function trimTemplate(template, maxMs) {
  * Appending a pool act after it produced a third, unrelated video, so the
  * normal path is exactly one suite act. Only the clip choice uses the pool.
  */
-export function buildBootActs(choice, suite) {
+export function buildBootActs(choice, suite, engine550c) {
+  if (choice === '550c') return engine550c ? [{ kind: '550c', engine: engine550c }] : []
   if (choice === 'suite' && suite) return [{ kind: 'suite', suite }]
   return [{ kind: 'pool', pool: 'clips' }]
 }

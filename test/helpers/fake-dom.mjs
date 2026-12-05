@@ -258,8 +258,11 @@ export function createFakeDom() {
   }
 }
 
-export function loadRuntime(env) {
-  const code = readFileSync(runtimeFile, 'utf8')
+export function loadRuntime(env, options = {}) {
+  const files = ['00-constants.js', '10-fsm.js', '20-clock.js', '30-media.js', '35-scene.js', '37-suite.js', '38-550c.js', '39-ambient.js', '40-stage.js', '50-boot.js']
+  const code = options.source
+    ? `(function () { 'use strict';\n${files.map(name => readFileSync(new URL('../../src/runtime/' + name, import.meta.url), 'utf8')).join('\n')}\n})();`
+    : readFileSync(runtimeFile, 'utf8')
   const sandbox = {
     window: env.win,
     document: env.doc,

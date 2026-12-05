@@ -1,0 +1,75 @@
+{
+  "version": "0.8.0",
+  "source": "User request m03146",
+  "goal": "All three boot engines configurable on the existing Nexus plugin detail card. Remove both contributed Settings navigation pages.",
+  "layout": {
+    "surface": "plugins.bundle.config key dsh-boot-nexus",
+    "style": "existing dbn-cfg sections, fields, switches, selects, toolbar; no narrow settings modal",
+    "sections": [
+      "Playback and video",
+      "suite settings",
+      "550C intro, UEG identity, photo and QR",
+      "550C music library",
+      "Existing screensaver, media and advanced"
+    ],
+    "save": "existing top toolbar saves Nexus host configuration plus staged 550C preferences; music library asset operations immediate and labeled"
+  },
+  "constraints": [
+    "No DSH core edits",
+    "No git commit or push",
+    "Preserve upstream source archive and original storage keys",
+    "No host-window input bypass",
+    "Preserve video/suite controls"
+  ],
+  "tasks": [
+    {
+      "id": "bridge",
+      "owner": "4d8b1d55-a90a-4cf9-b122-7d652b49179c",
+      "files": [
+        "src/client/550c-adapter.js",
+        "scripts/build-550c.mjs",
+        "src/client/550c-settings.js",
+        "test/550c-settings.test.mjs"
+      ],
+      "output": "api.settings read/write/music/QR bridge with rollback and lifecycle tests"
+    },
+    {
+      "id": "card",
+      "owner": "parent",
+      "files": [
+        "src/client/index.js",
+        "test/550c-client.test.mjs",
+        "test/unified-card.test.mjs"
+      ],
+      "output": "one full-width native card with all controls; no settings.section entries"
+    },
+    {
+      "id": "verify",
+      "owner": "parent",
+      "checks": [
+        "npm test",
+        "installed service acceptance",
+        "real React browser card render and interactions",
+        "independent review"
+      ]
+    },
+    {
+      "id": "delivery",
+      "owner": "parent",
+      "checks": [
+        "fresh profile backup",
+        "version 0.8.0 pack",
+        "install preserving all other deps/settings",
+        "receipt and rollback"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Plugin detail exposes all three engine choices and their editable settings.",
+    "No Nexus-contributed 开机动画 or 550C settings pages.",
+    "Original Nexus visual primitives reused.",
+    "Existing localStorage and host settings retain values.",
+    "Music, QR, photo imports and preview errors are observable.",
+    "Disposed owners cannot resurrect UI or commit late operations."
+  ]
+}

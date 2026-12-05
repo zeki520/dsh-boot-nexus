@@ -15,7 +15,9 @@
  * is missing or throws, the answer is 403, not "serve it anyway".
  */
 
-import { createReadStream, promises as fsp } from 'node:fs'
+import { constants, promises as fsp } from 'node:fs'
+import { dirname } from 'node:path'
+import { ensureMediaDirectory } from './asset-repository.js'
 import { ROUTE_BASE } from '../shared/constants.js'
 import { parseRange, resolveMedia } from './assets.js'
 
@@ -95,73 +97,38 @@ export function readJsonBody(req, limit = 65536) {
   })
 }
 
-/**
- * Stream one file, honouring a single byte range.
- *
- * The `readFile` seam exists so tests can exercise status/headers without a
- * real 100 MB video; production always streams.
- */
-export async function serveFile(req, res, entry, options = {}) {
-  const {
-    cache = 'public, max-age=86400',
-    readFile = fsp.readFile,
-    createStream = createReadStream,
-  } = options
-
-  let stat
+/** Stream from the verified handle so a changed path is never reopened. */
+export async function serveFile(req, res, entry, { cache = 'public, max-age=86400' } = {}) {
+  let handle, streamed = false
   try {
-    stat = await fsp.stat(entry.path)
-  } catch {
-    sendJson(res, 404, { ok: false, error: 'media not found' })
-    return
-  }
-  if (!stat.isFile()) {
-    sendJson(res, 404, { ok: false, error: 'media not a file' })
-    return
-  }
-
-  const size = stat.size
-  const range = parseRange(req.headers?.range, size)
-  const common = {
-    'Content-Type': entry.mime,
-    'Accept-Ranges': 'bytes',
-    'Cache-Control': cache,
-    'X-Content-Type-Options': 'nosniff',
-  }
-
-  if (range && range.invalid) {
-    res.writeHead(416, { ...common, 'Content-Range': `bytes */${size}` })
-    res.end()
-    return
-  }
-
-  if (range) {
-    const length = range.end - range.start + 1
-    res.writeHead(206, {
-      ...common,
-      'Content-Range': `bytes ${range.start}-${range.end}/${size}`,
-      'Content-Length': String(length),
-    })
-    if (req.method === 'HEAD') {
-      res.end()
-      return
-    }
-    const stream = createStream(entry.path, { start: range.start, end: range.end })
-    stream.on('error', (error) => { try { res.destroy(error) } catch { /* response gone */ } })
-    res.on('close', () => { try { stream.destroy() } catch { /* already gone */ } })
+    await ensureMediaDirectory(dirname(entry.path))
+    const before = await fsp.lstat(entry.path)
+    if (!before.isFile() || before.isSymbolicLink()) throw Object.assign(new Error('media path blocked'), { status: 423 })
+    handle = await fsp.open(entry.path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0))
+    const stat = await handle.stat()
+    await ensureMediaDirectory(dirname(entry.path))
+    const after = await fsp.lstat(entry.path)
+    if (!stat.isFile() || after.isSymbolicLink() || stat.ino !== before.ino || stat.dev !== before.dev || stat.ino !== after.ino || stat.dev !== after.dev) throw Object.assign(new Error('media changed during open'), { status: 423 })
+    const size = stat.size
+    const range = parseRange(req.headers?.range, size)
+    const common = { 'Content-Type': entry.mime, 'Accept-Ranges': 'bytes', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' }
+    if (range?.invalid) { res.writeHead(416, { ...common, 'Content-Range': 'bytes */' + size }); res.end(); return }
+    const headers = range ? { ...common, 'Content-Range': 'bytes ' + range.start + '-' + range.end + '/' + size, 'Content-Length': String(range.end - range.start + 1) } : { ...common, 'Content-Length': String(size) }
+    res.writeHead(range ? 206 : 200, headers)
+    if (req.method === 'HEAD') { res.end(); return }
+    const stream = handle.createReadStream(range ? { start: range.start, end: range.end } : {})
+    streamed = true
+    const onClose = () => stream.destroy()
+    res.once('close', onClose)
+    stream.once('close', () => res.off('close', onClose))
+    stream.once('error', (error) => { try { res.destroy(error) } catch {} })
     stream.pipe(res)
-    return
+  } catch (error) {
+    if (!res.headersSent) sendJson(res, error.status || (error.code === 'MEDIA_PATH_BLOCKED' ? 423 : 404), { ok: false, error: 'media unavailable' })
+    else try { res.destroy() } catch {}
+  } finally {
+    if (handle && !streamed) await handle.close().catch(() => {})
   }
-
-  res.writeHead(200, { ...common, 'Content-Length': String(size) })
-  if (req.method === 'HEAD') {
-    res.end()
-    return
-  }
-  const stream = createStream(entry.path)
-  stream.on('error', (error) => { try { res.destroy(error) } catch { /* response gone */ } })
-  res.on('close', () => { try { stream.destroy() } catch { /* already gone */ } })
-  stream.pipe(res)
 }
 
 /**
@@ -181,6 +148,8 @@ export function createRoutes(deps) {
     uptime = () => Math.round(process.uptime()),
     getConfig = () => ({}),
     saveConfig = async () => ({}),
+    getPreview = null,
+    assetRepository = null,
     appendDiag = () => {},
     mediaToken = '',
     iconPng = null,
@@ -272,8 +241,15 @@ export function createRoutes(deps) {
         const payload = await getConfig()
         sendJson(res, 200, { ...payload, ok: true, unchanged: saved && saved.unchanged === true })
       } catch (error) {
-        sendJson(res, error.status || 500, { ok: false, error: String(error.message || error) })
+        sendJson(res, error.status || 500, { ok: false, error: String(error.message || error), code: error.code, issues: error.issues, digest: error.digest })
       }
+    }),
+
+    route(`${ROUTE_BASE}/preview`, async (req, res) => {
+      if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'method not allowed' }, { Allow: 'POST' }); return }
+      if (!getPreview) { sendJson(res, 503, { ok: false, error: 'draft preview unavailable' }); return }
+      try { const body = await readJsonBody(req); sendJson(res, 200, { ok: true, plan: await getPreview(body) }) }
+      catch (error) { sendJson(res, error.status || 500, { ok: false, error: String(error.message || error), code: error.code, issues: error.issues }) }
     }),
 
     /*
@@ -306,6 +282,32 @@ export function createRoutes(deps) {
       if (req.method === 'HEAD') res.end()
       else res.end(iconPng)
     })] : []),
+
+    ...(assetRepository ? [
+      route(`${ROUTE_BASE}/assets`, (req, res) => {
+        if (req.method !== 'GET') { sendJson(res, 405, { ok: false, error: 'method not allowed' }, { Allow: 'GET' }); return }
+        sendJson(res, 200, assetRepository.list())
+      }),
+      route(`${ROUTE_BASE}/assets/rescan`, async (req, res) => {
+        if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'method not allowed' }, { Allow: 'POST' }); return }
+        sendJson(res, 200, await assetRepository.rescan())
+      }),
+      route(`${ROUTE_BASE}/assets/import`, async (req, res) => {
+        if (req.method !== 'POST') { sendJson(res, 405, { ok: false, error: 'method not allowed' }, { Allow: 'POST' }); return }
+        try {
+          const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase()
+          if (type !== 'application/octet-stream') throw Object.assign(new Error('raw file body required'), { status: 415, code: 'MEDIA_BODY_TYPE' })
+          const length = Number(req.headers['content-length'])
+          if (Number.isFinite(length) && length > assetRepository.list().limits.fileBytes) throw Object.assign(new Error('media file exceeds its byte limit'), { status: 413, code: 'MEDIA_FILE_LIMIT' })
+          const query = new URL(req.url, 'http://localhost').searchParams
+          const result = await assetRepository.import({ pool: query.get('pool'), name: query.get('name'), source: req.iterator({ destroyOnReturn: false }) })
+          sendJson(res, result.duplicate ? 200 : 201, result)
+        } catch (error) {
+          req.resume()
+          sendJson(res, error.status || 500, { ok: false, code: error.code || 'MEDIA_IO_FAILED', error: error.status ? error.message : 'media operation failed' })
+        }
+      }),
+    ] : []),
 
     {
       kind: 'prefix',

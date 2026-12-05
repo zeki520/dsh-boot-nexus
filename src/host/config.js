@@ -13,76 +13,21 @@
  * pure half is what the tests exercise.
  */
 
-import { createHash } from 'node:crypto'
-import { dirname } from 'node:path'
+import { createHash, randomBytes } from 'node:crypto'
+import { basename, dirname, join } from 'node:path'
 import { promises as fsp } from 'node:fs'
+import { resolveAudioMix } from '../shared/audio-mix.js'
 
-export const CONFIG_VERSION = 2
+import { CONFIG_VERSION, MODES, TRIGGERS, REDUCED_MOTION, BREAK_STYLES, POINTER_EFFECTS, DEFAULTS, CONFIG_FIELDS, validateConfig } from '../shared/config-schema.js'
+export { CONFIG_VERSION, MODES, TRIGGERS, REDUCED_MOTION, BREAK_STYLES, POINTER_EFFECTS, DEFAULTS, CONFIG_FIELDS, validateConfig }
 
-export const MODES = Object.freeze(['session', 'daily', 'always'])
-export const TRIGGERS = Object.freeze(['auto', 'click'])
-export const REDUCED_MOTION = Object.freeze(['auto', 'on', 'off'])
-export const BREAK_STYLES = Object.freeze(['random', 'particles', 'fall', 'glitch'])
-export const POINTER_EFFECTS = Object.freeze(['none', 'random', 'ripples', 'attract', 'lens'])
-
-export const DEFAULTS = Object.freeze({
-  schemaVersion: CONFIG_VERSION,
-  enabled: true,
-  boot: Object.freeze({
-    mode: 'session',
-    clip: 'auto',
-    choice: 'random',
-    suiteAct1: 'auto',
-    suiteAct2: 'auto',
-    suiteAct2Ms: 0,
-    suiteHoldMs: 0,
-    suitePopupMs: 0,
-    holdMs: 0,
-    fadeMs: 900,
-    sound: false,
-    volume: 0.6,
-    trigger: 'auto',
-    clickToEnter: true,
-    showHint: true,
-    hintAfterMs: 12000,
-    maxMs: 30000,
-    reducedMotion: 'auto',
-  }),
-  saver: Object.freeze({
-    enabled: false,
-    idleMs: 180000,
-    pool: 'auto',
-    breakEffect: true,
-    breakStyle: 'random',
-    hint: true,
-    pointerEffect: 'random',
-    sound: false,
-    volume: 0.5,
-    rotateMs: 0,
-  }),
-  wallpaper: Object.freeze({
-    enabled: false,
-    image: '',
-    color: '',
-    opacity: 1,
-  }),
-  media: Object.freeze({
-    disabledClips: Object.freeze([]),
-    disabledSavers: Object.freeze([]),
-  }),
-  advanced: Object.freeze({
-    diag: false,
-    trace: false,
-  }),
-  extensions: Object.freeze({}),
-})
-
+const AUDIO_KEYS = Object.keys(DEFAULTS.audio)
 const BOOT_KEYS = ['mode', 'clip', 'choice', 'suiteAct1', 'suiteAct2', 'suiteAct2Ms', 'suiteHoldMs', 'suitePopupMs', 'holdMs', 'fadeMs', 'sound', 'volume', 'trigger',
   'clickToEnter', 'showHint', 'hintAfterMs', 'maxMs', 'reducedMotion']
 const SAVER_KEYS = ['enabled', 'idleMs', 'pool', 'breakEffect', 'breakStyle', 'hint',
   'pointerEffect', 'sound', 'volume', 'rotateMs']
 const WALLPAPER_KEYS = ['enabled', 'image', 'color', 'opacity']
-const TOP_KEYS = ['schemaVersion', 'enabled', 'boot', 'saver', 'wallpaper', 'media',
+const TOP_KEYS = ['schemaVersion', 'enabled', 'audio', 'boot', 'saver', 'wallpaper', 'media',
   'advanced', 'extensions', 'legacy']
 
 /** Keys the migration consumes from each legacy source. Everything else is kept. */
@@ -168,16 +113,24 @@ export function normalizeDetailed(raw) {
   const input = isObject(raw) ? raw : {}
   if (raw !== undefined && !isObject(raw)) warnings.push('config is not an object; using defaults')
 
+  const audioIn = isObject(input.audio) ? input.audio : {}
   const bootIn = isObject(input.boot) ? input.boot : {}
   const saverIn = isObject(input.saver) ? input.saver : {}
   const wallpaperIn = isObject(input.wallpaper) ? input.wallpaper : {}
   const mediaIn = isObject(input.media) ? input.media : {}
   const advancedIn = isObject(input.advanced) ? input.advanced : {}
 
+  const audio = {}
+  for (const key of AUDIO_KEYS) {
+    const field = CONFIG_FIELDS['audio.' + key]
+    audio[key] = field.type === 'boolean' ? asBool(audioIn[key], field.default)
+      : clampNumber(audioIn[key], field.min, field.max, field.default, warnings, 'audio.' + key)
+  }
+
   const boot = {
     mode: asEnum(bootIn.mode, MODES, DEFAULTS.boot.mode, warnings, 'boot.mode'),
     clip: asString(bootIn.clip, DEFAULTS.boot.clip) || DEFAULTS.boot.clip,
-    choice: asEnum(bootIn.choice, ['random', 'clip', 'suite'], DEFAULTS.boot.choice, warnings, 'boot.choice'),
+    choice: asEnum(bootIn.choice, ['random', 'random-all', 'clip', 'suite', '550c'], DEFAULTS.boot.choice, warnings, 'boot.choice'),
     suiteAct1: asString(bootIn.suiteAct1, DEFAULTS.boot.suiteAct1) || DEFAULTS.boot.suiteAct1,
     suiteAct2: asString(bootIn.suiteAct2, DEFAULTS.boot.suiteAct2) || DEFAULTS.boot.suiteAct2,
     suiteAct2Ms: clampNumber(bootIn.suiteAct2Ms, 0, 120000, DEFAULTS.boot.suiteAct2Ms, warnings, 'boot.suiteAct2Ms'),
@@ -218,6 +171,7 @@ export function normalizeDetailed(raw) {
   const media = {
     disabledClips: asStringArray(mediaIn.disabledClips, warnings, 'media.disabledClips'),
     disabledSavers: asStringArray(mediaIn.disabledSavers, warnings, 'media.disabledSavers'),
+    avoidRepeat: asBool(mediaIn.avoidRepeat, DEFAULTS.media.avoidRepeat),
   }
 
   const advanced = {
@@ -228,14 +182,18 @@ export function normalizeDetailed(raw) {
   const extensions = {
     ...(isObject(input.extensions) ? input.extensions : {}),
     ...extras(input, TOP_KEYS),
-    ...(Object.keys(extras(bootIn, BOOT_KEYS)).length ? { boot: extras(bootIn, BOOT_KEYS) } : {}),
-    ...(Object.keys(extras(saverIn, SAVER_KEYS)).length ? { saver: extras(saverIn, SAVER_KEYS) } : {}),
-    ...(Object.keys(extras(wallpaperIn, WALLPAPER_KEYS)).length ? { wallpaper: extras(wallpaperIn, WALLPAPER_KEYS) } : {}),
+    ...(Object.keys(extras(audioIn, AUDIO_KEYS)).length ? { audio: { ...(isObject(input.extensions?.audio) ? input.extensions.audio : {}), ...extras(audioIn, AUDIO_KEYS) } } : {}),
+    ...(Object.keys(extras(bootIn, BOOT_KEYS)).length ? { boot: { ...(isObject(input.extensions?.boot) ? input.extensions.boot : {}), ...extras(bootIn, BOOT_KEYS) } } : {}),
+    ...(Object.keys(extras(saverIn, SAVER_KEYS)).length ? { saver: { ...(isObject(input.extensions?.saver) ? input.extensions.saver : {}), ...extras(saverIn, SAVER_KEYS) } } : {}),
+    ...(Object.keys(extras(wallpaperIn, WALLPAPER_KEYS)).length ? { wallpaper: { ...(isObject(input.extensions?.wallpaper) ? input.extensions.wallpaper : {}), ...extras(wallpaperIn, WALLPAPER_KEYS) } } : {}),
+    ...(Object.keys(extras(mediaIn, ['disabledClips', 'disabledSavers', 'avoidRepeat'])).length ? { media: { ...(isObject(input.extensions?.media) ? input.extensions.media : {}), ...extras(mediaIn, ['disabledClips', 'disabledSavers', 'avoidRepeat']) } } : {}),
+    ...(Object.keys(extras(advancedIn, ['diag', 'trace'])).length ? { advanced: { ...(isObject(input.extensions?.advanced) ? input.extensions.advanced : {}), ...extras(advancedIn, ['diag', 'trace']) } } : {}),
   }
 
   const config = {
     schemaVersion: CONFIG_VERSION,
     enabled: asBool(input.enabled, DEFAULTS.enabled),
+    audio,
     boot,
     saver,
     wallpaper,
@@ -364,70 +322,207 @@ export function legacyDigest({ suite, animation, wallpaper } = {}) {
 /** Build the plain, JSON-safe plan handed to the browser. */
 export function toRuntimePlan(config, { version, media = {}, base = '', sessionId = '' } = {}) {
   const c = normalize(config)
+  const audioMix = resolveAudioMix(c.audio)
   return {
     version: version || '0.0.0',
     ...(base ? { base } : {}),
     ...(sessionId ? { sessionId } : {}),
     enabled: c.enabled,
-    boot: { ...c.boot },
-    saver: { ...c.saver },
+    audioMix,
+    boot: { ...c.boot, volume: c.boot.volume * audioMix.video },
+    saver: { ...c.saver, volume: c.saver.volume * audioMix.video },
     wallpaper: { ...c.wallpaper },
     media: {
       clips: Array.isArray(media.clips) ? media.clips : [],
       savers: Array.isArray(media.savers) ? media.savers : [],
       disabledClips: c.media.disabledClips.slice(),
       disabledSavers: c.media.disabledSavers.slice(),
+      avoidRepeat: c.media.avoidRepeat,
     },
     advanced: { diag: c.advanced.diag, trace: c.advanced.trace },
   }
 }
 
-/** Read a config file; a corrupt file is preserved as `.corrupt-<ts>` and defaults win. */
+/** A missing canonical name is fresh only when no retained generation exists. */
+async function retainedConfigGenerations(file, fs) {
+  if (typeof fs.readdir !== 'function') throw Object.assign(new Error('config recovery requires a directory scan'), { code: 'CONFIG_FS_UNSUPPORTED' })
+  let names
+  try { names = await fs.readdir(dirname(file)) }
+  catch (error) { if (error.code === 'ENOENT') return []; throw error }
+  if (!Array.isArray(names)) throw new TypeError('config recovery directory scan must return names')
+  const prefix = basename(file)
+  return names.filter(name => typeof name === 'string' && (name.startsWith(prefix + '.tmp-') || name.startsWith(prefix + '.previous-')))
+    .sort().map(name => join(dirname(file), name))
+}
+
+/** Keep defaults in memory until the original can be read and backed up. */
 export async function readConfigFile(file, { fs = fsp, now = Date.now } = {}) {
   let text
-  try {
-    text = await fs.readFile(file, 'utf8')
-  } catch (error) {
-    if (error && error.code === 'ENOENT') {
-      return { config: normalize({}), exists: false, warnings: [] }
+  try { text = await fs.readFile(file, 'utf8') } catch (error) {
+    if (error?.code === 'ENOENT') {
+      const missing = { config: normalize({}), exists: false, raw: null, warnings: [] }
+      try {
+        const paths = await retainedConfigGenerations(file, fs)
+        if (!paths.length) return missing
+        return { ...missing, writeBlocked: true, recoveryPending: true, recoveryPaths: paths,
+          warnings: ['config is missing with retained generations; explicit recovery is required before migration or saving'] }
+      } catch (recoveryError) {
+        return { ...missing, writeBlocked: true, recoveryError: recoveryError.code || 'RECOVERY_SCAN_ERROR',
+          warnings: ['config is missing and recovery scan failed (' + (recoveryError.message || recoveryError) + '); migration and writes are blocked'] }
+      }
     }
-    return {
-      config: normalize({}),
-      exists: false,
-      warnings: [`config read failed: ${error.message}`],
+    return { config: normalize({}), exists: true, readError: error?.code || 'READ_ERROR', writeBlocked: true,
+      warnings: ['config read failed: ' + (error?.message || error) + '; original file has not been changed'] }
+  }
+  let parsed
+  try { parsed = JSON.parse(text) } catch (error) {
+    const attemptedBackup = file + '.corrupt-' + now()
+    let backupError
+    try { await fs.copyFile(file, attemptedBackup) } catch (failure) { backupError = failure }
+    return { config: normalize({}), exists: true, raw: text, corrupt: true, backupSucceeded: !backupError,
+      ...(backupError ? { writeBlocked: true, backupError: backupError.code || 'BACKUP_ERROR' } : { backup: attemptedBackup }),
+      warnings: [backupError ? 'config corrupted; backup failed (' + (backupError.message || backupError) + '); original file has not been changed'
+        : 'config corrupted (' + error.message + '); original kept at ' + attemptedBackup] }
+  }
+  const result = normalizeDetailed(parsed)
+  const future = Number(parsed?.schemaVersion) > CONFIG_VERSION
+  return { config: result.config, exists: true, raw: text, ...(future ? { futureSchema: true, writeBlocked: true } : {}),
+    warnings: future ? result.warnings.concat('config schema is newer than this plugin; writes are blocked to preserve data') : result.warnings }
+}
+
+/** Own config recovery, write serialization and exact-byte generation conflicts. */
+export async function createConfigRepository({ file, fs = fsp, now = Date.now, migrate = async () => ({ config: normalize({}), warnings: [] }) }) {
+  let loaded = await readConfigFile(file, { fs, now })
+  let state = loaded.config
+  let baselineRaw = loaded.raw
+  let warnings = loaded.warnings.slice()
+  const clone = (value) => JSON.parse(JSON.stringify(value))
+  const failure = (status, code, message, extra = {}) => Object.assign(new Error(message), { status, code, ...extra })
+  function adopt(disk) {
+    loaded = disk
+    warnings = disk.warnings.slice()
+    if (!disk.writeBlocked) { state = disk.config; baselineRaw = disk.raw }
+  }
+  if (!loaded.exists && !loaded.writeBlocked) {
+    const migration = await migrate()
+    state = normalize(migration.config)
+    warnings = migration.warnings || []
+    try {
+      const saved = await writeConfigFileAtomic(file, state, { fs, now, expectedRaw: null })
+      baselineRaw = saved.raw
+      loaded = { config: state, exists: true, raw: baselineRaw, warnings }
+    } catch (error) {
+      if (error.code !== 'CONFIG_CONFLICT') throw error
+      adopt(await readConfigFile(file, { fs, now }))
+      warnings.push('configuration changed during migration; existing file retained; reload before saving')
     }
   }
-  try {
-    const parsed = JSON.parse(text)
-    const result = normalizeDetailed(parsed)
-    return { config: result.config, exists: true, warnings: result.warnings }
-  } catch (error) {
-    const backup = `${file}.corrupt-${now()}`
-    try { await fs.copyFile(file, backup) } catch { /* best effort */ }
-    return {
-      config: normalize({}),
-      exists: true,
-      corrupt: true,
-      backup,
-      warnings: [`config corrupted (${error.message}); original kept at ${backup}`],
+  let writeChain = Promise.resolve()
+  async function persist(input) {
+    const raw = isObject(input) && has(input, 'config') ? input.config : input
+    const issues = validateConfig(raw)
+    if (issues.length) throw failure(422, 'CONFIG_INVALID', 'configuration validation failed', { issues })
+    const disk = await readConfigFile(file, { fs, now })
+    if (disk.writeBlocked) {
+      const code = disk.recoveryPending || disk.recoveryError ? 'CONFIG_RECOVERY_BLOCKED'
+        : disk.readError ? 'CONFIG_READ_BLOCKED' : disk.futureSchema ? 'CONFIG_SCHEMA_BLOCKED' : 'CONFIG_BACKUP_BLOCKED'
+      adopt(disk)
+      throw failure(423, code, warnings.join('; '))
     }
+    const currentDigest = configDigest(state)
+    const expected = isObject(input) ? input.expectedDigest : undefined
+    const externalChange = disk.raw !== baselineRaw
+    if (externalChange || (expected !== undefined && expected !== currentDigest)) {
+      if (externalChange) adopt(disk)
+      throw failure(409, 'CONFIG_CONFLICT', 'configuration changed; reload before saving', { digest: configDigest(state) })
+    }
+    const next = normalize(raw)
+    if (!disk.corrupt && disk.exists && configDigest(next) === currentDigest) return { ok: true, unchanged: true, config: clone(state), digest: currentDigest }
+    let saved
+    try { saved = await writeConfigFileAtomic(file, next, { fs, now, expectedRaw: disk.raw }) }
+    catch (error) {
+      if (error.code === 'CONFIG_CONFLICT') {
+        adopt(await readConfigFile(file, { fs, now }))
+        error.digest = configDigest(state)
+      }
+      throw error
+    }
+    state = next
+    baselineRaw = saved.raw
+    warnings = []
+    loaded = { config: state, exists: true, raw: baselineRaw, warnings }
+    return { ok: true, config: clone(state), digest: saved.digest }
+  }
+  return {
+    get config() { return clone(state) }, get digest() { return configDigest(state) }, get warnings() { return warnings.slice() },
+    get recovery() { return { blocked: loaded.writeBlocked === true, corrupt: loaded.corrupt === true, backup: loaded.backup || null, readError: loaded.readError || null,
+      pending: loaded.recoveryPending === true, paths: (loaded.recoveryPaths || []).slice(), scanError: loaded.recoveryError || null } },
+    save(input) { const run = writeChain.catch(() => {}).then(() => persist(input)); writeChain = run.catch(() => {}); return run },
   }
 }
 
-/** Write the config through a same-directory temp file + rename. */
-export async function writeConfigFileAtomic(file, config, { fs = fsp, now = Date.now } = {}) {
+/**
+ * Stage a generation, capture and verify the expected bytes, then publish with
+ * a hard link that never replaces an existing canonical file. Each repository
+ * serializes its own calls. Retained draft/previous paths make conflicts and
+ * failed recovery explicit. This is not a power-loss durability guarantee or
+ * an atomic CAS against an external process holding an old writable handle.
+ */
+export async function writeConfigFileAtomic(file, config, { fs = fsp, now = Date.now, expectedRaw } = {}) {
+  const failure = (status, code, message, extra = {}) => Object.assign(new Error(message), { status, code, ...extra })
+  if (typeof fs.link !== 'function') throw failure(500, 'CONFIG_FS_UNSUPPORTED', 'config publication requires no-clobber hard links')
   const normalized = normalize(config)
   const payload = { ...normalized }
   delete payload.warnings
-  const text = `${JSON.stringify(payload, null, 2)}\n`
-  const tmp = `${file}.tmp-${process.pid}-${now()}`
+  const text = JSON.stringify(payload, null, 2) + '\n'
+  if (expectedRaw === undefined) {
+    try { expectedRaw = await fs.readFile(file, 'utf8') }
+    catch (error) { if (error.code === 'ENOENT') expectedRaw = null; else throw error }
+  }
+  if (expectedRaw !== null && typeof expectedRaw !== 'string') throw new TypeError('expectedRaw must be exact UTF-8 bytes or null')
+  if (expectedRaw === null) {
+    const paths = await retainedConfigGenerations(file, fs)
+    if (paths.length) throw failure(423, 'CONFIG_RECOVERY_BLOCKED', 'retained config generations require explicit recovery before publication', { recoveryPaths: paths })
+  }
+  const suffix = process.pid + '-' + now() + '-' + randomBytes(16).toString('hex')
+  const tmp = file + '.tmp-' + suffix, previous = file + '.previous-' + suffix
+  let staged = false, captured = false, published = false
   await fs.mkdir(dirname(file), { recursive: true })
   try {
-    await fs.writeFile(tmp, text, 'utf8')
-    await fs.rename(tmp, file)
-  } catch (error) {
-    try { await fs.rm(tmp, { force: true }) } catch { /* best effort */ }
+    await fs.writeFile(tmp, text, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
+    staged = true
+    if (expectedRaw !== null) {
+      try { await fs.rename(file, previous) }
+      catch (error) {
+        if (error.code === 'ENOENT') throw failure(409, 'CONFIG_CONFLICT', 'configuration disappeared before capture', { cause: error })
+        throw error
+      }
+      captured = true
+      if (await fs.readFile(previous, 'utf8') !== expectedRaw) throw failure(409, 'CONFIG_CONFLICT', 'captured configuration changed; reload before saving')
+    }
+    try { await fs.link(tmp, file) }
+    catch (error) {
+      if (error.code === 'EEXIST') throw failure(409, 'CONFIG_CONFLICT', 'another configuration owns the file; reload before saving', { cause: error })
+      throw error
+    }
+    published = true
+  } catch (cause) {
+    let error = cause
+    if (captured && !published) {
+      try { await fs.link(previous, file) }
+      catch (recoveryError) {
+        if (recoveryError.code !== 'EEXIST') error = failure(500, 'CONFIG_RESTORE_FAILED', 'configuration recovery requires retained files', { cause, recoveryError })
+      }
+    }
+    if (staged && (captured || error.code === 'CONFIG_CONFLICT')) {
+      error.draftPath = tmp
+      if (captured) error.previousPath = previous
+    } else if (staged) {
+      try { await fs.rm(tmp, { force: true }) } catch { /* only a fully staged file is owned */ }
+    }
     throw error
   }
-  return { file, bytes: Buffer.byteLength(text), digest: configDigest(payload) }
+  try { await fs.rm(tmp, { force: true }) } catch { /* committed file owns the bytes */ }
+  if (captured) try { await fs.rm(previous, { force: true }) } catch { /* harmless retained generation */ }
+  return { file, bytes: Buffer.byteLength(text), digest: configDigest(payload), raw: text }
 }

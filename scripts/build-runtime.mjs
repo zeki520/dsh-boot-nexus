@@ -29,6 +29,8 @@ const FILES = [
   '30-media.js',
   '35-scene.js',
   '37-suite.js',
+  '38-550c.js',
+  '39-ambient.js',
   '40-stage.js',
   '50-boot.js',
 ]

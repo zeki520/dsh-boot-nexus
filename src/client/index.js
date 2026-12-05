@@ -28,6 +28,46 @@ window.__ModuleLoader__.load({
     var ENTRY_ID = 'boot-nexus'
     var CARD_KEY = '__DBN_CARD__'
     var announced = false
+    var studioSequence = 0
+    var STUDIO_ZONES = [['overview', '总览'], ['playback', '播放与编排'], ['visual', '视觉与动效'], ['audio', '音频'], ['identity', '身份与品牌'], ['assets', '素材库'], ['saver', '屏保与壁纸'], ['advanced', '高级与诊断']]
+    var SUITE_ZONES = {}
+    function ownSuite(zone, keys) { keys.split(' ').forEach(function (key) { SUITE_ZONES[key] = zone }) }
+    ownSuite('playback', 'requireInteraction allowSkip')
+    ownSuite('visual', 'theme speed transitionIn transitionJoin transitionOut transitionMs transitionDir accent glitchA glitchB')
+    ownSuite('audio', 'sfx bedNoise voice voiceLang voiceName voiceRate voicePitch voiceVolume voiceCue voiceSource voicePack voiceFx voiceLead welcomeDelay bgmEnabled bgmLoop bgmFile bgmFile2 bgmVolume bgmBpm bgmBeats1 bgmBeats2 bgm1Start bgm2Start bgm1FadeIn bgm1FadeOut bgm2FadeIn bgm2FadeOut bgmCrossfade bgm2Loop bgmDuck act1VideoSound act2VideoSound bigfishVoiceFx bigfishVoiceVolume')
+    ownSuite('identity', 'identity identityId accessLevel brand1 brand2 brand3a brand3b orgZh orgEn orgSub welcomeBox footer bigfishUsername bigfishTitle bigfishDesc bigfishForceEgg')
+    var GROUP_ZONES = { '片头': 'playback', '播放与模板': 'playback', '时长与节奏': 'playback', '素材与交互': 'playback', '身份与交互': 'identity', '语音与音效': 'audio', '背景音乐（用户自备）': 'audio', '转场与视觉': 'visual', '品牌与终幕文案': 'identity', '大肥鱼模板专属': 'identity', '550C 片头': 'playback', 'UEG 登录与身份卡': 'identity', '550C 背景音乐': 'audio', '550C / UEG 原版配置': 'playback', '屏保': 'saver', '素材池': 'assets', '高级': 'advanced' }
+    var LABEL_PATHS = { '导入身份照片': 'engine.photo', '识别二维码图片': 'engine.qrPayload', '550C 音量': 'engine.bgm.volume', '550C 音乐淡出 (ms)': 'engine.bgm.fade', '550C 音乐目录': 'library.path', '导入 550C 音乐': 'library.import', '指定素材': 'saver.pool' }
+    // ModuleLoader serves this entry directly; the parity test uses shared/audio-mix.js.
+    function draftAudioMix(input) {
+      var audio = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
+      function ratio(key) { return Object.prototype.hasOwnProperty.call(audio, key) && typeof audio[key] === 'number' && Number.isFinite(audio[key]) ? Math.min(1, Math.max(0, audio[key])) : 1 }
+      var master = Object.prototype.hasOwnProperty.call(audio, 'muted') && audio.muted === true ? 0 : ratio('masterVolume')
+      return { video: master * ratio('videoVolume'), suite: master * ratio('suiteVolume'), music: master * ratio('musicVolume'), voice: master * ratio('voiceVolume'), effects: master * ratio('effectsVolume') }
+    }
+    function pathValue(object, path) { return String(path).split('.').reduce(function (value, key) { return value == null ? undefined : value[key] }, object) }
+    function boundChange(path, handler) { handler.dbnPath = Array.isArray(path) ? path.join('.') : path; return handler }
+    function fieldOwner(path, schema) {
+      if (path.indexOf('extensions.suite.') === 0) return SUITE_ZONES[path.slice(17)] || 'advanced'
+      if (path.indexOf('engine.') === 0) {
+        var key = path.slice(7).split('.')[0]
+        if (key === 'bgm' || key === 'voice') return 'audio'
+        if (key === 'scheme') return 'visual'
+        if (['mode', 'login', 'autoplay', 'speed'].indexOf(key) >= 0) return 'playback'
+        return 'identity'
+      }
+      if (path.indexOf('library.') === 0) return 'assets'
+      if (schema && schema[path]) return schema[path].section
+      if (path === 'enabled') return 'overview'
+      if (path === 'boot.sound' || path === 'boot.volume' || path === 'saver.sound' || path === 'saver.volume') return 'audio'
+      if (['boot.fadeMs', 'boot.showHint', 'boot.hintAfterMs', 'boot.reducedMotion'].indexOf(path) >= 0) return 'visual'
+      if (path === 'boot.maxMs') return 'advanced'
+      if (path.indexOf('boot.') === 0) return 'playback'
+      if (path.indexOf('media.') === 0) return 'assets'
+      if (path.indexOf('audio.') === 0) return 'audio'
+      if (path.indexOf('saver.') === 0 || path.indexOf('wallpaper.') === 0) return 'saver'
+      return 'advanced'
+    }
 
     /**
      * The runtime is injected in the document head and normally exists before
@@ -104,7 +144,44 @@ window.__ModuleLoader__.load({
     }
 
     function clone(value) {
-      return JSON.parse(JSON.stringify(value))
+      return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+    }
+
+    function stableValue(value) {
+      if (Array.isArray(value)) return value.map(stableValue)
+      if (!value || typeof value !== 'object') return value
+      var result = {}
+      Object.keys(value).sort().forEach(function (key) { result[key] = stableValue(value[key]) })
+      return result
+    }
+    function sameDraft(a, b) { return JSON.stringify(stableValue(a)) === JSON.stringify(stableValue(b)) }
+    function enginePreferences(value) {
+      if (!value) return value
+      var result = clone(value)
+      delete result.tracks
+      return result
+    }
+    /* Acknowledgements normalize the sent snapshot, never later user edits. */
+    function rebaseDraft(sent, current, accepted) {
+      if (sameDraft(sent, current)) return clone(accepted)
+      if (!sent || !current || !accepted || typeof sent !== 'object' || typeof current !== 'object' || typeof accepted !== 'object' || Array.isArray(current)) return clone(current)
+      var result = clone(accepted)
+      Object.keys(Object.assign({}, sent, current)).forEach(function (key) {
+        if (!Object.prototype.hasOwnProperty.call(current, key)) delete result[key]
+        else result[key] = rebaseDraft(sent[key], current[key], accepted[key])
+      })
+      return result
+    }
+
+    function mergeImported(base, incoming, depth) {
+      if ((depth || 0) > 20) throw new Error('配置嵌套超过 20 层')
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return clone(incoming)
+      var next = base && typeof base === 'object' && !Array.isArray(base) ? clone(base) : {}
+      Object.keys(incoming).forEach(function (key) {
+        if (key === '__proto__' || key === 'prototype' || key === 'constructor') throw new Error('配置含不支持的字段名：' + key)
+        next[key] = mergeImported(next[key], incoming[key], (depth || 0) + 1)
+      })
+      return next
     }
 
     function setIn(object, path, value) {
@@ -605,6 +682,32 @@ window.__ModuleLoader__.load({
   background: radial-gradient(circle at 32% 28%, #f2feff, #22d3ee 62%, #0e9bb5);
   box-shadow: 0 0 0 3px rgba(34, 211, 238, .16), 0 0 14px rgba(34, 211, 238, .65);
 }
+/* Music metadata, edit and actions stay together without exposing storage IDs. */
+.dbn-cfg-track {
+  min-width: 0;
+  padding: 12px;
+  border: var(--dbn-hair) solid var(--dbn-line);
+  border-radius: 10px;
+  background: var(--dbn-fill);
+}
+.dbn-cfg-track-head, .dbn-cfg-track-edit, .dbn-cfg-track-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dbn-cfg-track-head { justify-content: space-between; margin-bottom: 8px; }
+.dbn-cfg-track-label { color: var(--dbn-fg); font-size: 12px; font-weight: 600; }
+.dbn-cfg-track-time { color: var(--dbn-fg2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dbn-cfg-track-edit > .dbn-cfg-input { flex: 1 1 180px; min-width: 0; }
+.dbn-cfg-track-actions { flex: none; flex-wrap: wrap; }
+.dbn-cfg-track-actions .dbn-cfg-btn { min-height: 36px; }
+@media (max-width: 640px) {
+  .dbn-cfg-track-edit { flex-direction: column; align-items: stretch; }
+  .dbn-cfg-track-edit > .dbn-cfg-input { flex: none; width: 100%; min-height: 44px; }
+  .dbn-cfg-track-actions .dbn-cfg-btn { flex: 1 1 auto; min-height: 44px; }
+}
+
 .dbn-cfg-value {
   flex: none;
   min-width: 38px;
@@ -715,7 +818,210 @@ window.__ModuleLoader__.load({
   .dbn-cfg-btn, .dbn-cfg-chev, .dbn-cfg-caret, .dbn-cfg-check, .dbn-cfg-check::before,
   .dbn-cfg-range::-webkit-slider-thumb { transition: none; }
 }
+
+/* Nexus Studio settings-only surfaces. Original show engines retain their CSS. */
+.dbn-cfg {
+  --dbn-panel:#141b24; --dbn-fg:#f1f5f9; --dbn-fg2:#a8b6c8; --dbn-fg3:#a8b6c8;
+  --dbn-ctl-line:#62728a; --dbn-line:#344051; --dbn-line2:#465367; --dbn-line3:#62728a;
+  --dbn-acc:#67e8f9; --dbn-acc2:#a5b4fc; --dbn-on:#86efac; --dbn-warn:#fcd34d; --dbn-error:#fda4af;
+  --dbn-fill:color-mix(in srgb,var(--dbn-fg) 5%,var(--dbn-panel));
+  --dbn-card:var(--dbn-fill); --dbn-card-hi:color-mix(in srgb,var(--dbn-fg) 8%,var(--dbn-panel));
+  --dbn-hover:var(--dbn-card-hi); --dbn-acc-soft:color-mix(in srgb,var(--dbn-acc) 10%,var(--dbn-panel));
+  --dbn-acc-line:var(--dbn-acc); --dbn-radius:12px;
+  background:var(--dbn-panel); color:var(--dbn-fg); border-color:var(--dbn-line2);
+  backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:16px; font-size:14px; line-height:1.5;
+  container-name:studio; color-scheme:dark; isolation:isolate;
+}
+.dbn-cfg[data-ui-theme="light"] {
+  --dbn-panel:#fff; --dbn-fg:#182230; --dbn-fg2:#526079; --dbn-fg3:#526079; --dbn-ctl-line:#7b879c;
+  --dbn-line:#d4dbe5; --dbn-line2:#aeb8c7; --dbn-line3:#7b879c; --dbn-acc:#006c80; --dbn-acc2:#5155a5;
+  --dbn-on:#16703d; --dbn-warn:#805b00; --dbn-error:#b4233d; color-scheme:light;
+}
+@media (prefers-color-scheme:light) {
+ .dbn-cfg[data-ui-theme="auto"] { --dbn-panel:#fff; --dbn-fg:#182230; --dbn-fg2:#526079; --dbn-fg3:#526079;
+  --dbn-ctl-line:#7b879c; --dbn-line:#d4dbe5; --dbn-line2:#aeb8c7; --dbn-line3:#7b879c; --dbn-acc:#006c80;
+  --dbn-acc2:#5155a5; --dbn-on:#16703d; --dbn-warn:#805b00; --dbn-error:#b4233d; color-scheme:light; }
+}
+.dbn-cfg .dbn-cfg-bar { background:var(--dbn-panel); backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:16px 16px 0 0; padding:12px 16px; z-index:6; }
+.dbn-cfg .dbn-cfg-body { padding:16px; display:block; }
+.dbn-cfg .dbn-cfg-btn,.dbn-cfg .dbn-cfg-input,.dbn-cfg .dbn-cfg-select { min-width:44px; min-height:44px; height:44px; font-size:14px; border-radius:8px; }
+.dbn-cfg .dbn-cfg-btn { white-space:normal; line-height:20px; padding:10px 12px; height:auto; text-align:center; }
+.dbn-cfg .dbn-cfg-input,.dbn-cfg .dbn-cfg-select { line-height:20px; padding-top:10px; padding-bottom:10px; }
+.dbn-cfg textarea.dbn-cfg-input { min-height:160px; height:auto; resize:vertical; font-family:ui-monospace,Consolas,monospace; }
+.dbn-cfg input[type="file"] { max-width:100%; height:auto; padding:4px; overflow:hidden; }
+.dbn-cfg input[type="file"]::file-selector-button { min-height:36px; border:0; border-radius:5px; background:var(--dbn-fill); color:var(--dbn-fg); font:inherit; cursor:pointer; }
+.dbn-cfg .dbn-cfg-check { width:52px; height:44px; min-width:52px; margin:0; background:var(--dbn-fill); border:1px solid var(--dbn-ctl-line); border-radius:24px; }
+.dbn-cfg .dbn-cfg-check::before { width:24px; height:24px; left:5px; top:9px; background:var(--dbn-fg2); box-shadow:none; }
+.dbn-cfg .dbn-cfg-check:checked { background:var(--dbn-acc-soft); border-color:var(--dbn-acc); box-shadow:none; }
+.dbn-cfg .dbn-cfg-check:checked::before { transform:translateX(16px); background:var(--dbn-acc); box-shadow:none; }
+.dbn-cfg .dbn-cfg-range { height:44px; min-height:44px; min-width:44px; }
+.dbn-cfg .dbn-cfg-control,.dbn-cfg .dbn-cfg-label { min-height:44px; font-size:14px; line-height:20px; }
+.dbn-cfg .dbn-cfg-label { font-weight:500; }
+.dbn-cfg .dbn-cfg-hint { font-size:12px; line-height:18px; color:var(--dbn-fg2); overflow-wrap:anywhere; }
+.dbn-cfg .dbn-cfg-note { font-size:14px; line-height:21px; color:var(--dbn-fg2); overflow-wrap:anywhere; }
+.dbn-cfg .dbn-cfg-note[data-tone="error"] { color:var(--dbn-error); }
+.dbn-cfg .dbn-cfg-media-row { min-height:44px; }
+.dbn-cfg .dbn-cfg-media-row input { min-width:44px; min-height:44px; }
+.dbn-cfg :is(button,input,select,textarea,[tabindex]):focus-visible { outline:2px solid var(--dbn-acc); outline-offset:3px; box-shadow:none; }
+.dbn-cfg :is(button,input,select,textarea,[tabindex]) { scroll-margin-block:180px 24px; }
+.dbn-cfg .dbn-studio-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; min-width:0; }
+.dbn-cfg .dbn-studio-nav { display:flex; flex-wrap:wrap; gap:4px; align-content:start; padding:4px; background:var(--dbn-fill); border:1px solid var(--dbn-line2); border-radius:12px; min-width:0; }
+.dbn-cfg .dbn-studio-tab { min-width:44px; min-height:44px; border:1px solid transparent; padding:10px 12px; border-radius:8px; background:transparent; color:var(--dbn-fg2); font:inherit; line-height:22px; text-align:start; cursor:pointer; }
+.dbn-cfg .dbn-studio-tab:hover { background:var(--dbn-panel); color:var(--dbn-fg); }
+.dbn-cfg .dbn-studio-tab[aria-selected="true"] { background:var(--dbn-panel); color:var(--dbn-acc); border-color:var(--dbn-ctl-line); font-weight:600; }
+.dbn-cfg .dbn-studio-content { min-width:0; container:studio-form / inline-size; }
+.dbn-cfg .dbn-studio-panel { min-width:0; outline-offset:4px; }
+.dbn-cfg .dbn-studio-panel[hidden] { display:none; }
+.dbn-cfg .dbn-studio-panel-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin:0 0 16px; }
+.dbn-cfg .dbn-studio-panel-head h3 { margin:0; color:var(--dbn-fg); font-size:20px; line-height:28px; }
+.dbn-cfg .dbn-cfg-sub { min-width:0; padding:16px; margin:0 0 16px; border:1px solid var(--dbn-line); border-radius:12px; background:var(--dbn-panel); }
+.dbn-cfg .dbn-cfg-subtitle { margin-bottom:16px; font-size:16px; line-height:24px; color:var(--dbn-fg); }
+.dbn-cfg .dbn-cfg-grid { column-gap:24px; row-gap:16px; }
+.dbn-cfg .dbn-cfg-field { grid-template-columns:116px minmax(0,1fr); row-gap:4px; padding:0; }
+.dbn-cfg .dbn-studio-search { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; margin:16px 0; }
+.dbn-cfg .dbn-studio-search-results { grid-column:1/-1; display:flex; flex-direction:column; align-items:stretch; gap:8px; max-height:280px; overflow:auto; padding:8px; border:1px solid var(--dbn-ctl-line); border-radius:8px; background:var(--dbn-panel); }
+.dbn-cfg .dbn-studio-search-results button { justify-content:flex-start; text-align:start; }
+.dbn-cfg .dbn-studio-intro { margin:0 0 20px; color:var(--dbn-fg2); }
+.dbn-cfg .dbn-studio-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.dbn-cfg .dbn-studio-summary { display:flex; flex-direction:column; gap:8px; align-items:flex-start; min-height:148px; min-width:44px; padding:20px; border:1px solid var(--dbn-ctl-line); border-radius:12px; background:var(--dbn-fill); color:var(--dbn-fg); font:inherit; text-align:start; cursor:pointer; overflow-wrap:anywhere; }
+.dbn-cfg .dbn-studio-summary span { color:var(--dbn-acc); font-size:14px; }
+.dbn-cfg .dbn-studio-summary strong { font-size:18px; line-height:26px; }
+.dbn-cfg .dbn-studio-summary small { font-size:12px; color:var(--dbn-fg2); }
+.dbn-cfg .dbn-studio-states { border-left:3px solid var(--dbn-acc); padding:8px 16px; margin-bottom:20px; background:var(--dbn-fill); color:var(--dbn-fg2); overflow-wrap:anywhere; }
+.dbn-cfg .dbn-studio-states p { margin:4px 0; }
+.dbn-cfg .dbn-studio-identity { margin:0 0 24px; padding:20px; border:1px solid var(--dbn-ctl-line); border-radius:16px; background:var(--dbn-fill); color:var(--dbn-fg); }
+.dbn-cfg .dbn-studio-identity figcaption { display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:16px; font-weight:600; color:var(--dbn-acc); padding-bottom:16px; border-bottom:1px solid var(--dbn-line2); }
+.dbn-cfg .dbn-studio-badge { padding:3px 8px; border:1px solid var(--dbn-line2); border-radius:16px; color:var(--dbn-fg2); font-size:12px; font-weight:400; }
+.dbn-cfg .dbn-studio-identity-body { display:grid; grid-template-columns:112px minmax(0,1fr) 112px; gap:16px; align-items:start; margin:20px 0; }
+.dbn-cfg .dbn-studio-photo { width:112px; height:112px; object-fit:cover; border-radius:8px; }
+.dbn-cfg .dbn-studio-placeholder { display:grid; place-items:center; color:var(--dbn-fg2); border:1px dashed var(--dbn-ctl-line); font-size:24px; }
+.dbn-cfg .dbn-studio-identity-text { min-width:0; overflow-wrap:anywhere; }
+.dbn-cfg .dbn-studio-identity-text strong { font-size:20px; line-height:28px; }
+.dbn-cfg .dbn-studio-identity-text p { margin:4px 0; color:var(--dbn-fg2); }
+.dbn-cfg .dbn-studio-identity-text dl { margin:12px 0 0; font-size:12px; }
+.dbn-cfg .dbn-studio-identity-text dl div { display:flex; flex-wrap:wrap; gap:6px 12px; margin:4px 0; }
+.dbn-cfg .dbn-studio-identity-text dt { color:var(--dbn-fg2); }
+.dbn-cfg .dbn-studio-identity-text dd { margin:0; }
+.dbn-cfg .dbn-studio-qr { display:block; width:112px; max-width:100%; height:auto; }
+.dbn-cfg .dbn-studio-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.dbn-cfg .dbn-studio-confirm,.dbn-cfg .dbn-studio-issues { padding:16px; margin:16px 0; border:1px solid var(--dbn-ctl-line); border-radius:12px; background:var(--dbn-panel); }
+.dbn-cfg .dbn-studio-confirm h3,.dbn-cfg .dbn-studio-issues h3 { margin:0 0 12px; font-size:16px; }
+.dbn-cfg .dbn-studio-asset-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:12px; margin:16px 0 0; min-width:0; }
+.dbn-cfg .dbn-studio-asset { border:1px solid var(--dbn-ctl-line); border-radius:12px; overflow:hidden; min-width:0; background:var(--dbn-panel); display:flex; flex-direction:column; }
+.dbn-cfg .dbn-studio-asset-thumb { display:flex; justify-content:center; align-items:center; aspect-ratio:16/9; width:100%; min-width:0; background:var(--dbn-ctl); border-bottom:1px solid var(--dbn-ctl-line); color:var(--dbn-fg2); text-align:center; font-size:12px; overflow:hidden; }
+.dbn-cfg .dbn-studio-asset-thumb span { padding:12px; overflow-wrap:anywhere; }
+.dbn-cfg .dbn-studio-asset-thumb img { display:block; width:100%; height:100%; object-fit:contain; }
+.dbn-cfg .dbn-studio-asset-info { padding:12px; min-width:0; flex:1; }
+.dbn-cfg .dbn-studio-asset-info h5 { margin:0 0 8px; font-size:14px; line-height:20px; overflow-wrap:anywhere; }
+.dbn-cfg .dbn-studio-asset-info p,.dbn-cfg .dbn-studio-asset-info time { display:block; margin:4px 0; color:var(--dbn-fg2); font-size:12px; line-height:18px; overflow-wrap:anywhere; }
+.dbn-cfg .dbn-studio-asset-switches { display:flex; flex-wrap:wrap; gap:8px; padding:0 12px 12px; }
+.dbn-cfg .dbn-studio-asset-switches label { display:flex; align-items:center; gap:6px; min-height:44px; margin:0; font-size:12px; }
+.dbn-cfg .dbn-studio-asset-grid[data-asset-view="list"] { grid-template-columns:minmax(0,1fr); }
+.dbn-cfg .dbn-studio-asset-grid[data-asset-view="list"] .dbn-studio-asset { display:grid; grid-template-columns:160px minmax(0,1fr); }
+.dbn-cfg .dbn-studio-asset-grid[data-asset-view="list"] .dbn-studio-asset-switches { grid-column:2; }
+@container studio-form (max-width:479px) { .dbn-cfg .dbn-studio-asset-grid[data-asset-view="list"] .dbn-studio-asset { display:flex; } }
+@container studio (min-width:1024px) {
+ .dbn-cfg .dbn-studio-layout { grid-template-columns:176px minmax(0,1fr); }
+ .dbn-cfg .dbn-studio-nav { flex-direction:column; flex-wrap:nowrap; align-items:stretch; }
+}
+@container studio-form (max-width:799px) {
+ .dbn-cfg .dbn-cfg-grid { grid-template-columns:minmax(0,1fr); }
+ .dbn-cfg .dbn-studio-identity-body { grid-template-columns:96px minmax(0,1fr); }
+ .dbn-cfg .dbn-studio-photo { width:96px; height:96px; }
+ .dbn-cfg .dbn-studio-qr { grid-column:2; }
+}
+@container studio-form (max-width:479px) {
+ .dbn-cfg .dbn-cfg-field { grid-template-columns:minmax(0,1fr); }
+ .dbn-cfg .dbn-cfg-label,.dbn-cfg .dbn-cfg-control,.dbn-cfg .dbn-cfg-hint { grid-column:1; }
+ .dbn-cfg .dbn-cfg-label { min-height:20px; }
+ .dbn-cfg .dbn-cfg-input[type="number"] { max-width:none; }
+ .dbn-cfg .dbn-studio-summary-grid { grid-template-columns:minmax(0,1fr); }
+ .dbn-cfg .dbn-studio-identity { padding:12px; }
+ .dbn-cfg .dbn-studio-identity-body { grid-template-columns:minmax(0,1fr); }
+ .dbn-cfg .dbn-studio-qr { grid-column:1; }
+ .dbn-cfg .dbn-cfg-track-edit,.dbn-cfg .dbn-cfg-track-actions { flex-direction:column; align-items:stretch; width:100%; }
+ .dbn-cfg .dbn-cfg-track-actions button { width:100%; }
+}
+@container studio (max-width:479px) {
+ .dbn-cfg .dbn-cfg-body { padding:12px; }
+ .dbn-cfg .dbn-cfg-bar { padding:12px; gap:8px; }
+ .dbn-cfg .dbn-cfg-spacer { display:none; }
+ .dbn-cfg .dbn-cfg-bar > button { flex:1 1 calc(50% - 8px); }
+ .dbn-cfg .dbn-studio-tab { flex:1 1 calc(50% - 4px); }
+ .dbn-cfg .dbn-cfg-sub { padding:12px; }
+ .dbn-cfg .dbn-studio-search { grid-template-columns:minmax(0,1fr); }
+}
+@media (prefers-reduced-motion:reduce) { .dbn-cfg * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 `
+
+    var editorListeners = []
+    var editorError = ''
+    function editorChanged() {
+      editorListeners.slice().forEach(function (listener) { listener() })
+    }
+
+    function createMediaProbeQueue() {
+      var running = 0, pending = [], jobs = [], scheduled = false
+      function schedule() { if (scheduled) return; scheduled = true; Promise.resolve().then(function () { scheduled = false; while (running < 2 && pending.length) { var task = pending.shift(); if (task.cancelled) continue; task.running = true; running++; task.cleanup = task.start(task.release) } }) }
+      function enqueue(start) {
+        var task = { start: start, cancelled: false, running: false, released: false, cleanup: null }
+        task.release = function () { if (task.released) return; task.released = true; if (task.running) { running--; task.running = false }; jobs = jobs.filter(function (job) { return job !== task }); schedule() }
+        task.cancel = function () { if (task.cancelled) return; task.cancelled = true; if (task.cleanup) task.cleanup(); task.release() }
+        jobs.push(task); pending.push(task); schedule(); return task.cancel
+      }
+      return { enqueue: enqueue, cancelAll: function () { jobs.slice().forEach(function (task) { task.cancel() }); pending = [] } }
+    }
+    function probeMedia(item, receive) {
+      var media = null, timer = null, finished = false, details = null
+      function cleanup() {
+        if (timer !== null) window.clearTimeout(timer)
+        if (!media) return
+        media.onload = media.onerror = media.onloadedmetadata = media.onloadeddata = media.onseeked = null
+        if (item.kind === 'video') { try { media.pause() } catch (failure) {} }
+        media.removeAttribute('src')
+        if (item.kind === 'video') { try { media.load() } catch (failure) {} }
+      }
+      function finish(result) { if (finished) return; finished = true; cleanup(); receive(result) }
+      function snapshot(width, height, duration) {
+        var result = { width: width, height: height, duration: duration, message: width + ' × ' + height + (Number.isFinite(duration) ? ' · ' + duration.toFixed(1) + ' 秒' : item.kind === 'video' ? ' · 时长未知' : '') }
+        try {
+          var canvas = document.createElement('canvas'), context = canvas.getContext('2d')
+          canvas.width = 160; canvas.height = 90
+          if (context && (item.kind !== 'video' || media.readyState >= 2)) { var ratio = Math.min(160 / width, 90 / height), w = width * ratio, h = height * ratio; context.fillStyle = '#141b24'; context.fillRect(0, 0, 160, 90); context.drawImage(media, (160 - w) / 2, (90 - h) / 2, w, h); result.thumbnail = canvas.toDataURL('image/jpeg', 0.72) }
+        } catch (failure) { result.message += ' · 缩略图未生成' }
+        return result
+      }
+      try {
+        var url = new window.URL(item.url, window.location.href)
+        if (url.origin !== new window.URL(window.location.href).origin || url.pathname.indexOf(ROUTE + '/media/') !== 0) throw new Error('媒体 URL 不属于本机素材路由')
+        media = document.createElement(item.kind === 'video' ? 'video' : 'img')
+        media.onerror = function () { finish({ message: '读取或解码失败 · 分辨率 / 时长未知' }) }
+        if (item.kind === 'video') {
+          media.preload = 'metadata'; media.muted = true; media.playsInline = true
+          media.onloadedmetadata = function () { var width = media.videoWidth, height = media.videoHeight; if (!width || !height || width * height > 67108864) { finish({ message: '尺寸未知或超过探测上限' }); return }; details = snapshot(width, height, media.duration); if (media.readyState >= 2) finish(details); else { try { media.currentTime = Math.min(1, Number.isFinite(media.duration) ? media.duration / 10 : 0) } catch (failure) { finish(details) } } }
+          media.onloadeddata = media.onseeked = function () { if (details) finish(snapshot(details.width, details.height, details.duration)) }
+        } else {
+          media.onload = function () { var width = media.naturalWidth, height = media.naturalHeight; if (!width || !height || width * height > 67108864) finish({ message: '尺寸未知或超过探测上限' }); else finish(snapshot(width, height)) }
+        }
+        timer = window.setTimeout(function () { finish(details || { message: '读取超时 · 分辨率 / 时长未知' }) }, 8000)
+        media.src = url.href
+      } catch (failure) { Promise.resolve().then(function () { finish({ message: '读取受限 · 分辨率 / 时长未知' }) }) }
+      return function () { finished = true; cleanup() }
+    }
+    function AssetThumbnail(props) {
+      var h = React.createElement, node = React.useRef(null)
+      React.useEffect(function () {
+        if (!props.active || props.metadata || !props.item.url || props.item.status !== 'available' || ['image', 'video'].indexOf(props.item.kind) < 0 || !node.current) return
+        var closed = false, cancel = null, observer = null
+        function start() { if (closed || cancel) return; cancel = props.queue.enqueue(function (release) { return probeMedia(props.item, function (result) { if (!closed) props.receive(props.cacheKey, result); release() }) }) }
+        function stop() { if (cancel) cancel(); cancel = null }
+        function check() { var rect = node.current && node.current.getBoundingClientRect(); if (rect && rect.bottom >= 0 && rect.top <= window.innerHeight && rect.right >= 0 && rect.left <= window.innerWidth) start(); else stop() }
+        if (typeof window.IntersectionObserver === 'function') { observer = new window.IntersectionObserver(function (entries) { entries.forEach(function (entry) { if (entry.isIntersecting) start(); else stop() }) }, { rootMargin: '0px' }); observer.observe(node.current) }
+        else { check(); window.addEventListener('scroll', check, true); window.addEventListener('resize', check) }
+        return function () { closed = true; if (observer) observer.disconnect(); else { window.removeEventListener('scroll', check, true); window.removeEventListener('resize', check) }; stop() }
+      }, [props.active, props.cacheKey, props.metadata, props.queue])
+      return h('div', { ref: node, className: 'dbn-studio-asset-thumb', 'data-asset-probe': props.item.id, 'aria-label': props.item.name + ' 缩略图' }, props.metadata && props.metadata.thumbnail ? h('img', { src: props.metadata.thumbnail, width: 160, height: 90, alt: props.item.name + ' 的真实缩略图' }) : h('span', null, props.metadata ? props.metadata.message : props.item.status === 'available' ? '待可见时探测' : props.statusLabel))
+    }
 
     function BootNexusCard() {
       var h = React.createElement
@@ -734,22 +1040,230 @@ window.__ModuleLoader__.load({
       var openState = React.useState(true)
       var open = openState[0]
       var setOpen = openState[1]
-
-      /*
-       * Labels stay attached to their control through a generated id. The
-       * counter restarts on every render, which is fine: the field order is
-       * static, so an id keeps pointing at the same control.
-       */
-      var uid = 0
-      function nextId(prefix) {
-        uid += 1
-        return 'dbn-' + prefix + '-' + uid
+      var editorState = React.useState(null)
+      var engineDraft = editorState[0]
+      var setEngineDraft = editorState[1]
+      var editorFailureState = React.useState('')
+      var editorFailure = editorFailureState[0]
+      var setEditorFailure = editorFailureState[1]
+      var assetState = React.useState(false)
+      var assetBusy = assetState[0]
+      var setAssetBusy = assetState[1]
+      var musicPathInput = React.useRef(null)
+      var assetProbeQueue = React.useRef(null)
+      if (!assetProbeQueue.current) assetProbeQueue.current = createMediaProbeQueue()
+      var copyState = React.useState('')
+      var musicPathMessage = copyState[0]
+      var setMusicPathMessage = copyState[1]
+      var zoneState = React.useState('overview')
+      var activeZone = zoneState[0]
+      var setActiveZone = zoneState[1]
+      var navState = React.useState('overview')
+      var navFocus = navState[0]
+      var setNavFocus = navState[1]
+      var issueState = React.useState([])
+      var issues = issueState[0]
+      var setIssues = issueState[1]
+      var transferState = React.useState('')
+      var exportText = transferState[0], setExportText = transferState[1]
+      var deleteState = React.useState(null)
+      var pendingDelete = deleteState[0], setPendingDelete = deleteState[1]
+      var searchState = React.useState('')
+      var searchQuery = searchState[0], setSearchQuery = searchState[1]
+      var libraryState = React.useState(null)
+      var assetLibrary = libraryState[0], setAssetLibrary = libraryState[1]
+      var libraryBusyState = React.useState('')
+      var libraryBusy = libraryBusyState[0], setLibraryBusy = libraryBusyState[1]
+      var libraryMessageState = React.useState('')
+      var libraryMessage = libraryMessageState[0], setLibraryMessage = libraryMessageState[1]
+      var libraryErrorState = React.useState('')
+      var libraryError = libraryErrorState[0], setLibraryError = libraryErrorState[1]
+      var assetSearchState = React.useState(''), assetSearch = assetSearchState[0], setAssetSearch = assetSearchState[1]
+      var assetPoolState = React.useState('all'), assetPool = assetPoolState[0], setAssetPool = assetPoolState[1]
+      var assetKindState = React.useState('all'), assetKind = assetKindState[0], setAssetKind = assetKindState[1]
+      var assetFilterState = React.useState('all'), assetFilter = assetFilterState[0], setAssetFilter = assetFilterState[1]
+      var assetSortState = React.useState('name'), assetSort = assetSortState[0], setAssetSort = assetSortState[1]
+      var assetViewState = React.useState('grid'), assetView = assetViewState[0], setAssetView = assetViewState[1]
+      var assetSelectionState = React.useState([]), assetSelection = assetSelectionState[0], setAssetSelection = assetSelectionState[1]
+      var assetTargetState = React.useState('clips'), assetTarget = assetTargetState[0], setAssetTarget = assetTargetState[1]
+      var metadataState = React.useState({}), assetMetadata = metadataState[0], setAssetMetadata = metadataState[1]
+      var themeState = React.useState('auto')
+      var uiTheme = themeState[0], setUiTheme = themeState[1]
+      var instance = React.useRef(null)
+      if (!instance.current) instance.current = 'dbn-studio-' + (++studioSequence)
+      var baselineState = React.useState(null)
+      var baseline = baselineState[0]
+      var setBaseline = baselineState[1]
+      var previewState = React.useState('')
+      var previewMessage = previewState[0]
+      var setPreviewMessage = previewState[1]
+      var life = React.useRef({ mounted: false, action: false, saving: false, load: 0, editRevision: 0, preview: 0, draft: null, engine: null, baseline: null, history: [] })
+      function setSavedBaseline(value) { life.current.baseline = value; setBaseline(value) }
+      function changeDraft(config, engine, remember) {
+        if (remember !== false && life.current.draft) {
+          life.current.history.push({ config: clone(life.current.draft), engine: clone(life.current.engine) })
+          if (life.current.history.length > 30) life.current.history.shift()
+        }
+        life.current.draft = config
+        life.current.engine = engine
+        life.current.editRevision += 1
+        setDraft(config)
+        setEngineDraft(engine)
+        if (!life.current.saving) setStatus('idle')
+        setError('')
+        setIssues([])
+      }
+      function currentEditor() {
+        var editor = window.__DBN_550C_EDITOR__
+        return editor && editor.active() ? editor : null
+      }
+      function readEditor() {
+        var editor = currentEditor()
+        try {
+          var value = editor ? clone(editor.settings.read()) : null
+          if (!life.current.engine && value) {
+            life.current.engine = value
+            setEngineDraft(value)
+            if (life.current.baseline) setSavedBaseline(Object.assign({}, life.current.baseline, { engine: clone(value) }))
+          }
+          setEditorFailure(editorError)
+        } catch (failure) { setEditorFailure(String(failure.message || failure)) }
       }
 
+      function fieldId(path) { return instance.current + '-field-' + encodeURIComponent(path) }
+      var uid = 0
+      function nextId(prefix, key) { uid += 1; return instance.current + '-' + prefix + '-' + (key ? encodeURIComponent(key) : uid) }
+      var descriptors = payload && payload.schema && payload.schema.fields || {}
+      function focusId(id) {
+        var run = function () { if (!life.current.mounted) return; var node = document.getElementById(id); if (node && typeof node.focus === 'function') node.focus() }
+        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(run)
+        else window.setTimeout(run, 0)
+      }
+      function stopAudition() { var editor = currentEditor(); if (editor) { try { editor.settings.stopMusic() } catch (failure) { setError(String(failure.message || failure)) } } }
+      function activateZone(zone) {
+        if (zone !== activeZone) cancelMusicJob()
+        if (zone !== activeZone && (activeZone === 'audio' || activeZone === 'assets')) stopAudition()
+        if (zone !== 'assets' && assetProbeQueue.current) assetProbeQueue.current.cancelAll()
+        if (zone !== 'identity') cancelIdentityJob()
+        setActiveZone(zone); setNavFocus(zone)
+      }
+      function navKey(event, zone) {
+        var index = STUDIO_ZONES.findIndex(function (item) { return item[0] === zone })
+        var next = index
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % STUDIO_ZONES.length
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index + STUDIO_ZONES.length - 1) % STUDIO_ZONES.length
+        else if (event.key === 'Home') next = 0
+        else if (event.key === 'End') next = STUDIO_ZONES.length - 1
+        else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activateZone(zone); return }
+        else return
+        event.preventDefault(); setNavFocus(STUDIO_ZONES[next][0]); focusId(instance.current + '-tab-' + STUDIO_ZONES[next][0])
+      }
+      function undoDraft() {
+        var previous = life.current.history.pop()
+        if (!previous) return
+        if (previous.engine && life.current.engine) previous.engine.tracks = clone(life.current.engine.tracks)
+        changeDraft(previous.config, previous.engine, false)
+      }
+      function resetDraft(zone) {
+        var defaults = payload && payload.defaults
+        if (!defaults) return
+        var next = clone(life.current.draft)
+        function resetLeaves(value, prefix) {
+          Object.keys(value || {}).forEach(function (key) {
+            var path = prefix ? prefix + '.' + key : key
+            if (path === 'extensions' || path === 'legacy' || path === 'schemaVersion' || path === 'media.disabledClips' || path === 'media.disabledSavers') return
+            if (value[key] && typeof value[key] === 'object' && !Array.isArray(value[key])) resetLeaves(value[key], path)
+            else if (!zone || fieldOwner(path, descriptors) === zone) next = setIn(next, path.split('.'), clone(value[key]))
+          })
+        }
+        resetLeaves(defaults, '')
+        if (next.extensions && next.extensions.suite) Object.keys(SUITE_ZONES).forEach(function (key) { if (!zone || SUITE_ZONES[key] === zone) delete next.extensions.suite[key] })
+        var engine = clone(life.current.engine)
+        var editor = currentEditor()
+        if (engine && editor && typeof editor.settings.defaults === 'function') {
+          var engineDefaults = editor.settings.defaults()
+          function resetEngine(value, prefix) {
+            Object.keys(value || {}).forEach(function (key) {
+              if (key === 'tracks') return
+              var path = prefix ? prefix + '.' + key : key
+              if (value[key] && typeof value[key] === 'object' && !Array.isArray(value[key])) resetEngine(value[key], path)
+              else if (!zone || fieldOwner('engine.' + path, descriptors) === zone) engine = setIn(engine, path.split('.'), clone(value[key]))
+            })
+          }
+          resetEngine(engineDefaults, '')
+        }
+        changeDraft(next, engine)
+      }
+      function validateDraft(config, engine) {
+        var result = []
+        Object.keys(descriptors).forEach(function (path) {
+          var d = descriptors[path], value = pathValue(config, path), message = ''
+          if (value === undefined) return
+          if (d.type === 'array') { if (!Array.isArray(value) || (d.maxItems && value.length > d.maxItems) || value.some(function (item) { return typeof item !== (d.itemType || 'string') || (d.maxLength && item.length > d.maxLength) || !item.length })) message = '素材清单格式或数量超出范围'
+          } else if (d.type === 'object') { if (!value || typeof value !== 'object' || Array.isArray(value)) message = '应为配置对象'
+          } else if (typeof value !== d.type) message = '字段类型应为 ' + d.type
+          else if (d.type === 'number' && (!Number.isFinite(value) || (d.min !== undefined && value < d.min) || (d.max !== undefined && value > d.max) || (d.integer && !Number.isInteger(value)))) message = '请输入 ' + d.min + '–' + d.max + (d.unit ? ' ' + d.unit : '')
+          else if (d.enum && d.enum.indexOf(value) < 0) message = '请选择可用选项'
+          else if (d.maxLength && value.length > d.maxLength) message = '最长 ' + d.maxLength + ' 字符'
+          if (message) result.push({ path: path, message: message })
+        })
+        var editor = currentEditor(), qrTooLong = engine && typeof engine.qrText === 'string' && engine.qrText.length > 400
+        if (qrTooLong) result.push({ path: 'engine.qrText', message: '二维码内容最多 400 字符' })
+        if (engine && editor && !qrTooLong && typeof editor.settings.validate === 'function') {
+          try { editor.settings.validate(engine) } catch (failure) { result.push({ path: 'engine', message: String(failure.message || failure) }) }
+        }
+        return result
+      }
+      function checkDraft() {
+        var result = validateDraft(life.current.draft, life.current.engine)
+        setIssues(result)
+        if (result.length) setError('草稿有 ' + result.length + ' 项需要修正。')
+        else { setError(''); setPreviewMessage('草稿校验通过；尚未保存。') }
+        return !result.length
+      }
+      function focusIssue(path) { activateZone(fieldOwner(path, descriptors)); focusId(fieldId(path)) }
+
+      function exportConfig() {
+        var value = JSON.stringify({ format: 'nexus-studio-config/v1', exportedAt: new Date().toISOString(), config: clone(life.current.draft) }, null, 2)
+        setExportText(value)
+        activateZone('advanced')
+        return value
+      }
+      function downloadConfig() {
+        if (!exportText || !window.Blob || !window.URL || !window.URL.createObjectURL) return
+        var url = window.URL.createObjectURL(new window.Blob([exportText], { type: 'application/json;charset=utf-8' }))
+        var anchor = document.createElement('a')
+        anchor.href = url; anchor.download = 'nexus-studio-config.json'; anchor.click()
+        window.setTimeout(function () { window.URL.revokeObjectURL(url) }, 0)
+      }
+      function importConfig(file) {
+        if (!file) return Promise.resolve(false)
+        return Promise.resolve().then(function () {
+          if (file.size > 1048576) throw new Error('配置文件请控制在 1 MB 以内')
+          if (typeof file.text !== 'function') throw new Error('当前浏览器不支持读取此文件')
+          return file.text()
+        }).then(function (text) {
+          if (!life.current.mounted) return false
+          var parsed = JSON.parse(text)
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('配置应为 JSON 对象')
+          if (parsed.format && parsed.format !== 'nexus-studio-config/v1') throw new Error('配置格式版本不受支持')
+          var incoming = parsed.format ? parsed.config : parsed
+          if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('缺少配置对象')
+          var next = mergeImported(life.current.draft, incoming)
+          var result = validateDraft(next, life.current.engine)
+          if (result.length) { setIssues(result); throw new Error('导入配置校验失败：' + result[0].path + ' ' + result[0].message) }
+          changeDraft(next, life.current.engine)
+          setPreviewMessage('配置已载入草稿；点击保存后生效。')
+          return true
+        }).catch(function (failure) { if (life.current.mounted) setError('导入失败：' + String(failure.message || failure)); return false })
+      }
       function load() {
+        var loadId = ++life.current.load
+        var sentConfig = clone(life.current.draft), sentEngine = clone(life.current.engine)
+        readEditor()
         setStatus('loading')
         setError('')
-        fetch(ROUTE + '/config', { cache: 'no-store' })
+        return fetch(ROUTE + '/config', { cache: 'no-store' })
           .then(function (response) {
             return response.json().then(function (body) {
               if (!response.ok) throw new Error((body && body.error) || ('HTTP ' + response.status))
@@ -757,17 +1271,95 @@ window.__ModuleLoader__.load({
             })
           })
           .then(function (body) {
+            if (!life.current.mounted || loadId !== life.current.load) return
             setPayload(body)
-            setDraft(clone(body.config))
+            var accepted = clone(body.config)
+            var editor = currentEditor()
+            var acceptedEngine = editor ? clone(editor.settings.read()) : clone(life.current.engine)
+            if (life.current.draft && (!sameDraft(life.current.draft, accepted) || !sameDraft(enginePreferences(life.current.engine), enginePreferences(acceptedEngine)))) {
+              life.current.history.push({ config: clone(life.current.draft), engine: clone(life.current.engine) })
+              if (life.current.history.length > 30) life.current.history.shift()
+            }
+            var next = sentConfig ? rebaseDraft(sentConfig, life.current.draft, accepted) : accepted
+            var nextEngine = sentEngine ? rebaseDraft(sentEngine, life.current.engine, acceptedEngine) : acceptedEngine
+            life.current.draft = next; life.current.engine = nextEngine
+            setDraft(next); setEngineDraft(nextEngine)
+            setSavedBaseline({ config: clone(accepted), engine: clone(acceptedEngine), digest: body.digest })
             setStatus('idle')
           })
           .catch(function (failure) {
+            if (!life.current.mounted || loadId !== life.current.load) return
             setStatus('error')
             setError(String((failure && failure.message) || failure))
           })
       }
 
-      React.useEffect(function () { load() }, [])
+      function acceptLibrary(body) {
+        if (!body || !Array.isArray(body.clips) || !Array.isArray(body.savers)) throw new Error('素材库存响应格式异常。')
+        life.current.assetLibrary = body
+        setAssetLibrary(body)
+        setAssetSelection(function (selected) { return selected.filter(function (key) { return body.clips.concat(body.savers).some(function (item) { return (item.pool || (body.clips.indexOf(item) >= 0 ? 'clips' : 'savers')) + '/' + item.id === key }) }) })
+      }
+      function readAssets(rescan) {
+        if (life.current.libraryOperation) return Promise.resolve(false)
+        var controller = new AbortController(), epoch = (life.current.libraryEpoch || 0) + 1
+        life.current.libraryEpoch = epoch; life.current.libraryController = controller; life.current.libraryOperation = true
+        setLibraryBusy(rescan ? 'scanning' : 'reading'); setLibraryError(''); setLibraryMessage(rescan ? '正在扫描本机素材目录…' : '正在读取素材库存…')
+        return fetch(ROUTE + (rescan ? '/assets/rescan' : '/assets'), { method: rescan ? 'POST' : 'GET', cache: 'no-store', signal: controller.signal }).then(function (response) {
+          return response.json().then(function (body) { if (!response.ok) throw new Error(body.error || ('HTTP ' + response.status)); return body })
+        }).then(function (body) {
+          if (!life.current.mounted || life.current.libraryEpoch !== epoch) return false
+          acceptLibrary(body); setLibraryMessage(rescan ? '扫描完成；素材启用草稿保持不变。' : '库存已读取；启用偏好在保存后生效。'); return true
+        }).catch(function (failure) {
+          if (life.current.mounted && life.current.libraryEpoch === epoch && failure.name !== 'AbortError') { setLibraryError('素材库存读取失败：' + String(failure.message || failure)); setLibraryMessage('') }
+          return false
+        }).finally(function () { if (life.current.libraryEpoch === epoch) { life.current.libraryOperation = false; life.current.libraryController = null; if (life.current.mounted) setLibraryBusy('') } })
+      }
+      function importAsset(file) {
+        if (!file || life.current.libraryOperation) return Promise.resolve(false)
+        if (!payload || !payload.capabilities || !payload.capabilities.mediaImport) { setLibraryError('宿主未开放素材导入。'); return Promise.resolve(false) }
+        var inventory = life.current.assetLibrary, limits = inventory && inventory.limits
+        if (!limits || !Number.isFinite(limits.fileBytes)) { setLibraryError('请先读取素材库存及导入上限。'); return Promise.resolve(false) }
+        if (!Number.isFinite(file.size) || file.size <= 0 || file.size > limits.fileBytes) { setLibraryError('素材超过单文件上限 ' + formatBytes(limits.fileBytes) + '，或文件为空。'); return Promise.resolve(false) }
+        if (limits.poolFiles && (inventory[assetTarget] || []).filter(function (item) { return item.status !== 'missing' }).length >= limits.poolFiles) { setLibraryError('目标素材池已达到 ' + limits.poolFiles + ' 个文件上限。'); return Promise.resolve(false) }
+        if (limits.totalBytes && Number(inventory.totals && inventory.totals.bytes || 0) + file.size > limits.totalBytes) { setLibraryError('素材库已达到总容量上限 ' + formatBytes(limits.totalBytes) + '。'); return Promise.resolve(false) }
+        var controller = new AbortController(), epoch = (life.current.libraryEpoch || 0) + 1
+        life.current.libraryEpoch = epoch; life.current.libraryController = controller; life.current.libraryOperation = true
+        setLibraryBusy('importing'); setLibraryError(''); setLibraryMessage('正在导入“' + file.name + '”…')
+        return fetch(ROUTE + '/assets/import?pool=' + assetTarget + '&name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file, signal: controller.signal }).then(function (response) {
+          return response.json().then(function (body) { if (!response.ok) throw new Error(body.error || ('HTTP ' + response.status)); return body })
+        }).then(function (body) {
+          if (!life.current.mounted || life.current.libraryEpoch !== epoch) return false
+          acceptLibrary(body.library); setLibraryMessage(body.duplicate ? '检测到重复素材，沿用现有条目。' : '已导入本机素材库；启用偏好仍为草稿。'); return true
+        }).catch(function (failure) {
+          if (life.current.mounted && life.current.libraryEpoch === epoch) { setLibraryError('素材导入未完成：' + String(failure.message || failure) + '。可刷新库存确认结果。'); setLibraryMessage('') }
+          return false
+        }).finally(function () { if (life.current.libraryEpoch === epoch) { life.current.libraryOperation = false; life.current.libraryController = null; if (life.current.mounted) setLibraryBusy('') } })
+      }
+      React.useEffect(function () {
+        if (activeZone === 'assets' && open && !life.current.assetLibrary) readAssets(false)
+      }, [activeZone, open])
+      React.useEffect(function () {
+        life.current.mounted = true
+        var changed = function () { if (life.current.mounted) readEditor() }
+        editorListeners.push(changed)
+        var previewEnded = function () { var target = life.current.previewFocus; life.current.previewFocus = null; if (life.current.mounted && target && target.isConnected !== false && typeof target.focus === 'function') target.focus() }
+        window.addEventListener('dbn:preview-end', previewEnded)
+        load()
+        return function () {
+          life.current.mounted = false
+          window.removeEventListener('dbn:preview-end', previewEnded)
+          life.current.load += 1
+          life.current.libraryEpoch = (life.current.libraryEpoch || 0) + 1
+          if (life.current.libraryController) life.current.libraryController.abort()
+          cancelIdentityJob()
+          cancelMusicJob()
+          if (assetProbeQueue.current) assetProbeQueue.current.cancelAll()
+          editorListeners = editorListeners.filter(function (listener) { return listener !== changed })
+          var editor = currentEditor()
+          if (editor) editor.settings.stopMusic()
+        }
+      }, [])
 
       if (!draft) {
         return h('div', { className: 'dbn-cfg' },
@@ -780,11 +1372,11 @@ window.__ModuleLoader__.load({
       var cfg = draft
 
       function update(path, value) {
-        setDraft(function (previous) { return setIn(previous, path, value) })
+        changeDraft(setIn(life.current.draft, path, value), life.current.engine)
       }
 
       function number(path) {
-        return function (event) {
+        return boundChange(path, function (event) {
           var raw = event.target.value
           /* A controlled number input reports '' while the text is still an
              intermediate form ("1.", "-"), and Number('') is 0. Writing that
@@ -793,89 +1385,264 @@ window.__ModuleLoader__.load({
           if (raw === '') return
           var value = Number(raw)
           if (Number.isFinite(value)) update(path, value)
-        }
+        })
       }
 
       function checkbox(path) {
-        return function (event) { update(path, event.target.checked) }
+        return boundChange(path, function (event) { update(path, event.target.checked) })
       }
 
       function select(path) {
-        return function (event) { update(path, event.target.value) }
+        return boundChange(path, function (event) { update(path, event.target.value) })
       }
 
       function toggleDisabled(key, id, enabled) {
-        setDraft(function (previous) { return toggleIn(previous, key, id, enabled) })
+        changeDraft(toggleIn(life.current.draft, key, id, enabled), life.current.engine)
       }
 
       function save() {
+        if (life.current.saving || life.current.action) return Promise.resolve(null)
+        if (payload && payload.recovery && payload.recovery.blocked) { setError('保存已暂停：' + (payload.recovery.readError || '原配置的恢复备份尚未完成')); return Promise.resolve(null) }
+        if (!checkDraft()) return Promise.resolve(null)
+        var sent = { config: clone(life.current.draft), engine: clone(life.current.engine), revision: life.current.editRevision }
+        var expectedDigest = life.current.baseline && life.current.baseline.digest
+        life.current.saving = true
         setStatus('saving')
         setError('')
-        return fetch(ROUTE + '/config', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ config: draft }),
-        })
-          .then(function (response) {
-            return response.json().then(function (body) {
-              if (!response.ok) throw new Error((body && body.error) || ('HTTP ' + response.status))
-              return body
-            })
+        var editor = currentEditor()
+        var before = null
+        var wrote = false
+        var acceptedEngine = sent.engine
+        return Promise.resolve().then(function () {
+          if (!life.current.mounted) throw new Error('配置页已关闭')
+          if ((sent.engine || sent.config.boot.choice === '550c' || sent.config.boot.choice === 'random-all') && !editor) throw new Error('550C 配置尚未就绪，请重新读取后保存。')
+          if (editor && sent.engine) {
+            if (typeof editor.settings.validate === 'function') editor.settings.validate(sent.engine)
+            before = editor.settings.read()
+            acceptedEngine = editor.settings.write(sent.engine) || sent.engine
+            wrote = true
+          }
+          return fetch(ROUTE + '/config', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ config: sent.config, expectedDigest: expectedDigest }),
           })
-          .then(function (body) {
-            setPayload(function (previous) {
-              var next = Object.assign({}, previous || {}, body || {})
-              /* Older hosts return only {config,media,digest}. Keep the GET-only
-                 fields so the suite controls do not collapse to '' / 0. */
-              next.suiteConfig = (body && body.suiteConfig) || (previous && previous.suiteConfig)
-              next.suiteTemplates = (body && body.suiteTemplates) || (previous && previous.suiteTemplates)
-              next.paths = (body && body.paths) || (previous && previous.paths)
-              next.warnings = (body && body.warnings) || (previous && previous.warnings) || []
-              next.media = (body && body.media) || (previous && previous.media) || { clips: [], savers: [] }
-              return next
-            })
-            setDraft(clone(body.config))
-            setStatus('saved')
+        }).then(function (response) {
+          return response.json().then(function (body) {
+            if (!response.ok) { var failure = new Error(response.status === 409 ? '配置已在其他窗口更新，草稿已保留。请重新读取后合并修改。' : ((body && body.error) || ('HTTP ' + response.status))); failure.issues = body && body.issues; throw failure }
             return body
           })
-          .catch(function (failure) {
-            setStatus('error')
-            setError(String((failure && failure.message) || failure))
-            return null
-          })
+        }).then(function (body) {
+          if (!life.current.mounted) return body
+          var accepted = clone(body.config || sent.config)
+          var nextConfig = rebaseDraft(sent.config, life.current.draft, accepted)
+          var nextEngine = rebaseDraft(sent.engine, life.current.engine, acceptedEngine)
+          life.current.draft = nextConfig
+          life.current.engine = nextEngine
+          setPayload(function (previous) { return Object.assign({}, previous || {}, body || {}) })
+          setSavedBaseline({ config: accepted, engine: clone(acceptedEngine), digest: body.digest || expectedDigest })
+          setDraft(nextConfig)
+          setEngineDraft(nextEngine)
+          var clean = sameDraft(nextConfig, accepted) && sameDraft(enginePreferences(nextEngine), enginePreferences(acceptedEngine))
+          setStatus(clean ? 'saved' : 'idle')
+          return body
+        }).catch(function (failure) {
+          var message = String(failure.message || failure)
+          if (wrote && editor.active()) {
+            try { editor.settings.write(before) }
+            catch (rollback) { message += '；550C 配置恢复失败：' + String(rollback.message || rollback) }
+          }
+          if (life.current.mounted) { setStatus('error'); setError(message); if (Array.isArray(failure.issues)) setIssues(failure.issues) }
+          return null
+        }).finally(function () { life.current.saving = false })
       }
 
-      function preview() {
+      function preview(kind) {
+        if (!checkDraft()) return Promise.resolve(false)
+        stopAudition()
+        var run = window.__DBN_PREVIEW__
         var api = window.__BOOT_NEXUS__
-        if (api && typeof api.preview === 'function') {
-          save().then(function (saved) {
-            if (saved) api.preview()
+        if (typeof run !== 'function' && api && typeof api.preview === 'function') run = function (options) { return api.preview(options) }
+        if (typeof run !== 'function') { setError('预览服务尚未就绪，请等待运行时加载后重试。'); return Promise.resolve(false) }
+        var epoch = ++life.current.preview
+        life.current.previewFocus = document.activeElement
+        var options = { config: clone(life.current.draft), engineSettings: clone(life.current.engine), ephemeral: true }
+        if (kind) { options.engine = '550c'; options.preview = kind }
+        setPreviewMessage('正在准备临时预览…')
+        setError('')
+        return Promise.resolve().then(function () { return run(options) }).then(function (result) {
+          if (!life.current.mounted || epoch !== life.current.preview) return false
+          if (!result || !result.started) throw new Error(result && result.reason || '预览未启动，请检查运行时状态。')
+          setPreviewMessage('临时预览已启动；草稿与保存配置保持各自状态。')
+          return true
+        }).catch(function (failure) {
+          if (life.current.mounted && epoch === life.current.preview) { setPreviewMessage(''); setError(String(failure.message || failure)) }
+          return false
+        })
+      }
+
+      function updateEngine(path, value) {
+        var next = setIn(life.current.engine, path, value)
+        if (path[0] === 'login' && value === 'ueg') next.mode = 'off'
+        if (path[0] === 'mode' && value !== 'off') next.login = 'off'
+        changeDraft(life.current.draft, next)
+      }
+      function engineInput(path, numeric) {
+        return boundChange('engine.' + path.join('.'), function (event) {
+          var value = event.target.type === 'checkbox' ? event.target.checked : event.target.value
+          if (numeric) { if (value === '') return; value = Number(value); if (!Number.isFinite(value)) return }
+          updateEngine(path, value)
+        })
+      }
+      function engineAction(work, receive) {
+        var editor = currentEditor()
+        if (!editor || life.current.action || life.current.saving) return Promise.resolve(null)
+        life.current.action = true
+        setAssetBusy(true)
+        setError('')
+        return Promise.resolve().then(function () {
+          if (!life.current.mounted || currentEditor() !== editor) return null
+          return work(editor.settings)
+        }).then(function (result) {
+          if (result !== null && life.current.mounted && currentEditor() === editor && receive) receive(result, editor.settings)
+          return result
+        }).catch(function (failure) {
+          if (life.current.mounted) setError(String(failure.message || failure))
+          return null
+        }).finally(function () { life.current.action = false; if (life.current.mounted) setAssetBusy(false) })
+      }
+      function refreshTracks(result, settings) {
+        var snapshot = settings.read()
+        var previous = life.current.engine
+        var next = Object.assign({}, previous, { tracks: snapshot.tracks })
+        if (!previous.tracks.length && snapshot.tracks.length) next.bgm = Object.assign({}, next.bgm, { enabled: snapshot.bgm.enabled, current: snapshot.bgm.current })
+        if (!snapshot.tracks.some(function (track) { return track.id === next.bgm.current })) next.bgm = Object.assign({}, next.bgm, { current: snapshot.bgm.current })
+        life.current.engine = next; setEngineDraft(next)
+        if (life.current.baseline) setSavedBaseline(Object.assign({}, life.current.baseline, { engine: clone(snapshot) }))
+      }
+      function cancelMusicJob() {
+        if (life.current.musicJob) life.current.musicJob.cancel()
+      }
+      function importMusicFile(settings, file) {
+        return new Promise(function (resolve, reject) {
+          cancelMusicJob()
+          var controller = new AbortController(), done = false
+          var job = { cancel: function () { finish(null, null, true) } }
+          life.current.musicJob = job
+          var timer = window.setTimeout(function () { finish(new Error('音乐导入超过 8 秒，请选择较小音频后重试。'), null, true) }, 8000)
+          function finish(failure, value, abortRead) {
+            if (done) return
+            done = true
+            window.clearTimeout(timer)
+            if (abortRead) controller.abort()
+            if (life.current.musicJob === job) life.current.musicJob = null
+            if (failure) reject(failure)
+            else resolve(value)
+          }
+          Promise.resolve().then(function () {
+            if (done) return null
+            return settings.importMusic(file, { signal: controller.signal })
+          }).then(function (value) { if (!done) finish(null, value) }).catch(function (failure) {
+            if (done) return
+            if (failure && failure.name === 'AbortError') finish(null, null)
+            else finish(failure)
           })
-          return
-        }
-        var url = new URL(window.location.href)
-        url.searchParams.set('dbn', 'preview')
-        window.location.assign(url.toString())
+        })
+      }
+      function cancelIdentityJob() {
+        if (life.current.identityJob) life.current.identityJob.cancel()
+      }
+      function decodeIdentityQr(settings, file) {
+        return new Promise(function (resolve, reject) {
+          cancelIdentityJob()
+          var controller = new AbortController(), done = false
+          var job = { cancel: function () { finish(null, null, true) } }
+          life.current.identityJob = job
+          var timer = window.setTimeout(function () { finish(new Error('二维码识别超过 8 秒，请选择清晰、较小的图片后重试。'), null, true) }, 8000)
+          function finish(failure, value, abortRead) {
+            if (done) return
+            done = true
+            window.clearTimeout(timer)
+            if (abortRead) controller.abort()
+            if (life.current.identityJob === job) life.current.identityJob = null
+            if (failure) reject(failure)
+            else resolve(value)
+          }
+          Promise.resolve().then(function () { return settings.decodeQr(file, { signal: controller.signal }) }).then(function (value) {
+            if (done) return null
+            return settings.makeQr(value)
+          }).then(function (value) { if (!done) finish(null, value) }).catch(function (failure) {
+            if (done) return
+            if (failure && failure.name === 'AbortError') finish(null, null)
+            else finish(failure)
+          })
+        })
+      }
+      function importPhoto(file) {
+        return new Promise(function (resolve, reject) {
+          if (!file || ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(String(file.type).toLowerCase()) < 0) return reject(new Error('身份照片请选择 JPEG、PNG、WebP 或 GIF 图片。'))
+          if (file.size > 5 * 1024 * 1024) return reject(new Error('身份照片源文件请控制在 5 MiB 以内。'))
+          cancelIdentityJob()
+          var reader = new FileReader(), image = null, done = false
+          var job = { cancel: function () { finish(null, null, true) } }
+          life.current.identityJob = job
+          var timer = window.setTimeout(function () { finish(new Error('照片读取或解码超过 8 秒，请选择较小图片后重试。'), null, true) }, 8000)
+          function finish(failure, value, abortRead) {
+            if (done) return
+            done = true
+            window.clearTimeout(timer)
+            reader.onload = reader.onerror = reader.onabort = null
+            if (abortRead) { try { reader.abort() } catch (_) {} }
+            if (image) { image.onload = image.onerror = null; image.src = '' }
+            if (life.current.identityJob === job) life.current.identityJob = null
+            if (failure) reject(failure)
+            else resolve(value)
+          }
+          reader.onerror = function () { finish(new Error('照片读取失败，请重新选择。')) }
+          reader.onabort = function () { finish(null, null) }
+          reader.onload = function () {
+            if (done) return
+            image = new Image()
+            image.onerror = function () { finish(new Error('照片解码失败，请重新选择。')) }
+            image.onload = function () {
+              if (done) return
+              try {
+                if (image.naturalWidth * image.naturalHeight > 16000000) throw new Error('身份照片请控制在 1600 万像素以内。')
+                var canvas = document.createElement('canvas')
+                canvas.width = canvas.height = 256
+                var context = canvas.getContext('2d')
+                var side = Math.min(image.naturalWidth, image.naturalHeight)
+                if (!side || !context) throw new Error('照片尺寸或绘图上下文异常。')
+                context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 256, 256)
+                finish(null, canvas.toDataURL('image/jpeg', 0.85))
+              } catch (failure) { finish(failure) }
+            }
+            image.src = String(reader.result)
+          }
+          try { reader.readAsDataURL(file) } catch (failure) { finish(failure) }
+        })
       }
 
       function field(label, control, hint) {
-        var id = (control.props && control.props.id) || nextId('f')
+        var path = control.props['data-path'] || control.props.onChange && control.props.onChange.dbnPath || LABEL_PATHS[label] || 'field.' + label
+        var id = control.props.id || fieldId(path)
+        var issue = issues.some(function (item) { return item.path === path })
         var isSelect = control.type === 'select'
-        var kind = isSelect ? 'dbn-cfg-select' : 'dbn-cfg-input'
         var hintId = hint ? id + '-hint' : undefined
+        var descriptor = descriptors[path] || {}
+        var numeric = control.props.type === 'number' && descriptor.type === 'number'
         var input = React.cloneElement(control, {
+          min: numeric ? descriptor.min : control.props.min,
+          max: numeric ? descriptor.max : control.props.max,
+          maxLength: descriptor.type === 'string' ? descriptor.maxLength : control.props.maxLength,
           id: id,
-          className: [control.props.className, kind].filter(Boolean).join(' '),
-          'aria-describedby': hintId,
+          className: [control.props.className, isSelect ? 'dbn-cfg-select' : 'dbn-cfg-input'].filter(Boolean).join(' '),
+          'aria-describedby': [hintId, issue ? id + '-issue' : ''].filter(Boolean).join(' ') || undefined,
+          'aria-invalid': issue || undefined,
+          'data-field-path': path,
         })
-        /* The caret is decoration only: the native <select> keeps its role,
-           its name (from <label for>) and its keyboard behaviour. */
-        var controlNode = isSelect
-          ? h('span', { className: 'dbn-cfg-select-wrap' }, input, caretSvg())
-          : input
-        return h('div', { className: 'dbn-cfg-field', key: label },
+        return h('div', { className: 'dbn-cfg-field', key: path, 'data-field-path': path, 'data-zone': fieldOwner(path, descriptors) },
           h('label', { className: 'dbn-cfg-label', htmlFor: id }, label),
-          h('div', { className: 'dbn-cfg-control' }, controlNode),
+          h('div', { className: 'dbn-cfg-control' }, isSelect ? h('span', { className: 'dbn-cfg-select-wrap' }, input, caretSvg()) : input),
           hint ? h('p', { className: 'dbn-cfg-hint', id: hintId }, hint) : null)
       }
 
@@ -894,8 +1661,9 @@ window.__ModuleLoader__.load({
       }
 
       function switchField(label, checked, onChange) {
-        var id = nextId('s')
-        return h('div', { className: 'dbn-cfg-field', key: 'sw-' + label },
+        var path = onChange.dbnPath || 'field.' + label
+        var id = fieldId(path)
+        return h('div', { className: 'dbn-cfg-field', key: path, 'data-zone': fieldOwner(path, descriptors), 'data-field-path': path },
           h('label', { className: 'dbn-cfg-label', htmlFor: id }, label),
           h('div', { className: 'dbn-cfg-control' },
             h('input', {
@@ -908,9 +1676,9 @@ window.__ModuleLoader__.load({
       }
 
       function sliderField(label, value, path) {
-        var id = nextId('r')
+        var id = fieldId(path.join('.'))
         var text = Math.round((Number(value) || 0) * 100) + '%'
-        return h('div', { className: 'dbn-cfg-field', key: label },
+        return h('div', { className: 'dbn-cfg-field', key: path.join('.'), 'data-zone': fieldOwner(path.join('.'), descriptors), 'data-field-path': path.join('.') },
           h('label', { className: 'dbn-cfg-label', htmlFor: id }, label),
           h('div', { className: 'dbn-cfg-control' },
             h('input', {
@@ -958,36 +1726,22 @@ window.__ModuleLoader__.load({
         }, paths.map(function (d, index) { return h('path', { key: index, d: d }) }))
       }
 
+      var formGroups = []
       function section(title, children, options) {
-        /* One flat settings surface: every control is visible without a
-           second disclosure click; only the whole card can collapse. */
-        var opts = options || {}
-        var sub = opts.level === 2
-        var titleId = nextId('g')
-        var grid = h('div', { className: 'dbn-cfg-grid' + (opts.stack ? ' dbn-cfg-grid--stack' : '') }, children)
-        if (sub) {
-          return h('section', {
-            className: 'dbn-cfg-sub',
-            key: title,
-            'aria-labelledby': titleId,
-          },
-            h('h5', { className: 'dbn-cfg-subtitle', id: titleId }, title),
-            grid)
+        var items = []
+        function collect(value) {
+          if (Array.isArray(value)) return value.forEach(collect)
+          if (!value || value.props && value.props['data-studio-group']) return
+          items.push(value)
         }
-        return h('section', {
-          className: 'dbn-cfg-sec',
-          key: title,
-          'aria-labelledby': titleId,
-        },
-          h('div', { className: 'dbn-cfg-card' },
-            h('div', { className: 'dbn-cfg-card-head' },
-              sectionIcon(title),
-              h('h4', { className: 'dbn-cfg-title', id: titleId }, title)),
-            grid))
+        collect(children)
+        if (items.length) formGroups.push({ title: title, items: items })
+        return h('section', { key: title, 'data-studio-group': title })
       }
 
       function suiteText(label, key, hint) {
         return field(label, h('input', {
+          'data-path': 'extensions.suite.' + key,
           value: suiteCfg[key] === undefined ? '' : suiteCfg[key],
           onChange: function (event) { update(['extensions', 'suite', key], event.target.value) },
         }), hint)
@@ -995,6 +1749,7 @@ window.__ModuleLoader__.load({
 
       function suiteNumber(label, key, min, max, step, hint) {
         return field(label, h('input', {
+          'data-path': 'extensions.suite.' + key,
           type: 'number', min: min, max: max, step: step || 1,
           value: suiteCfg[key] === undefined ? 0 : suiteCfg[key],
           onChange: function (event) {
@@ -1005,13 +1760,14 @@ window.__ModuleLoader__.load({
       }
 
       function suiteSwitch(label, key) {
-        return switchField(label, !!suiteCfg[key], function (event) {
+        return switchField(label, !!suiteCfg[key], boundChange('extensions.suite.' + key, function (event) {
           update(['extensions', 'suite', key], event.target.checked)
-        })
+        }))
       }
 
       function suiteSelect(label, key, options, hint) {
         return field(label, h('select', {
+          'data-path': 'extensions.suite.' + key,
           value: suiteCfg[key] === undefined ? '' : suiteCfg[key],
           onChange: function (event) { update(['extensions', 'suite', key], event.target.value) },
         }, options.map(function (item) {
@@ -1032,6 +1788,7 @@ window.__ModuleLoader__.load({
         var known = options.some(function (item) { return item[0] === value })
         if (value && !known) options.push([value, '自定义'])
         return field(label, h('select', {
+          'data-path': 'extensions.suite.' + key,
           value: value,
           onChange: function (event) { update(['extensions', 'suite', key], event.target.value) },
         }, options.map(function (item) {
@@ -1039,30 +1796,62 @@ window.__ModuleLoader__.load({
         })), hint)
       }
 
-      function mediaList(key, items) {
-        if (!items || !items.length) {
-          return h('p', { className: 'dbn-cfg-note dbn-cfg-span' },
-            '未发现媒体文件。把视频放进 ' + (key === 'disabledClips' ? 'clips' : 'savers') + ' 目录后点“重新读取”。')
-        }
-        var listLabel = key === 'disabledClips' ? '片头素材' : '屏保素材'
-        return h('div', {
-          className: 'dbn-cfg-media dbn-cfg-span',
-          role: 'group',
-          'aria-label': listLabel,
-        }, items.map(function (item) {
-          var id = item.id || item.name
-          var enabled = ((cfg.media || {})[key] || []).indexOf(id) < 0
-          return h('label', { key: id, className: 'dbn-cfg-media-row' },
-            h('input', {
-              className: 'dbn-cfg-check',
-              type: 'checkbox',
-              checked: enabled,
-              onChange: function (event) { toggleDisabled(key, item.id, event.target.checked) },
-            }),
-            h('span', { className: 'dbn-cfg-media-name', title: item.name }, item.name),
-            h('span', { className: 'dbn-cfg-media-kind' }, item.kind))
-        }))
+      function formatBytes(value) {
+        if (!Number.isFinite(value)) return '大小未知'
+        if (value >= 1024 * 1024 * 1024) return (value / (1024 * 1024 * 1024)).toFixed(1) + ' GiB'
+        if (value >= 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + ' MiB'
+        if (value >= 1024) return (value / 1024).toFixed(1) + ' KiB'
+        return value + ' B'
       }
+      function assetsForView() {
+        var inventory = assetLibrary || media, items = []
+        ;['clips', 'savers'].forEach(function (pool) { (inventory[pool] || []).forEach(function (item) { items.push(Object.assign({ pool: pool, status: 'unknown' }, item)) }) })
+        items = items.filter(function (item) {
+          var enabled = ((cfg.media || {})[item.pool === 'clips' ? 'disabledClips' : 'disabledSavers'] || []).indexOf(item.id) < 0
+          return (assetPool === 'all' || item.pool === assetPool) && (assetKind === 'all' || item.kind === assetKind) && (!assetSearch.trim() || (item.name + ' ' + item.id + ' ' + (item.mime || '')).toLocaleLowerCase().indexOf(assetSearch.trim().toLocaleLowerCase()) >= 0) && (assetFilter === 'all' || (assetFilter === 'enabled' ? enabled : assetFilter === 'disabled' ? !enabled : assetFilter === 'duplicate' ? !!item.duplicateOf : item.status === assetFilter))
+        })
+        items.sort(function (a, b) { var order = assetSort === 'size-desc' ? (Number(b.size) || 0) - (Number(a.size) || 0) : assetSort === 'modified-desc' ? (Number(b.modifiedAt) || 0) - (Number(a.modifiedAt) || 0) : String(a.name).localeCompare(String(b.name)); return order || String(a.id).localeCompare(String(b.id)) })
+        return items
+      }
+      function batchAssets(enabled) {
+        var next = life.current.draft, inventory = life.current.assetLibrary || media
+        ;['clips', 'savers'].forEach(function (pool) { (inventory[pool] || []).forEach(function (item) { if (assetSelection.indexOf(pool + '/' + item.id) >= 0 && (!enabled || item.status === 'available' || !item.status)) next = toggleIn(next, pool === 'clips' ? 'disabledClips' : 'disabledSavers', item.id, enabled) }) })
+        changeDraft(next, life.current.engine)
+        setLibraryMessage('已在草稿中批量' + (enabled ? '启用' : '停用') + '所选素材；点击保存后生效。')
+      }
+      function assetCenterView() {
+        var items = assetsForView(), capability = !!(payload && payload.capabilities && payload.capabilities.mediaImport), limits = assetLibrary && assetLibrary.limits
+        function filter(label, path, value, updateValue, options) { return field(label, h('select', { 'data-path': 'assets.' + path, value: value, onChange: function (event) { updateValue(event.target.value) } }, options.map(function (pair) { return h('option', { key: pair[0], value: pair[0] }, pair[1]) })), '') }
+        function tool(label, action, disabled) { return h('button', { type: 'button', className: 'dbn-cfg-btn', disabled: disabled, onClick: action }, label) }
+        var statusNames = { available: '可用', missing: '缺失', unsupported: '格式不支持', blocked: '访问阻断', unknown: '库存待刷新' }
+        return h('section', { className: 'dbn-cfg-sub dbn-studio-assets', 'aria-label': '片头与屏保素材库' },
+          h('h4', { className: 'dbn-cfg-subtitle' }, '片头与屏保素材库'),
+          h('p', { className: 'dbn-cfg-note' }, '导入和扫描立即更新本机素材库。选择、启用和批量操作只修改草稿；保存后生效。缩略图和媒体信息仅在可见时读取，同时最多两项。'),
+          h('div', { className: 'dbn-studio-actions' }, tool('刷新素材库', function () { return readAssets(false) }, !!libraryBusy), tool('重新扫描目录', function () { return readAssets(true) }, !!libraryBusy)),
+          h('div', { className: 'dbn-cfg-grid dbn-studio-asset-filters' },
+            descriptors['media.avoidRepeat'] && cfg.media && typeof cfg.media.avoidRepeat === 'boolean' ? switchField('避免连续重复（随机选择）', cfg.media.avoidRepeat, checkbox(['media', 'avoidRepeat']), '仅对随机选取的片头和屏保生效；固定选择保持原样，保存前只修改草稿。') : null,
+            field('素材搜索', h('input', { 'data-path': 'assets.search', type: 'search', value: assetSearch, placeholder: '文件名、ID 或 MIME', onChange: function (event) { setAssetSearch(event.target.value) } }), ''),
+            filter('素材来源', 'pool', assetPool, setAssetPool, [['all', '所有来源'], ['clips', '片头'], ['savers', '屏保']]),
+            filter('素材类型', 'kind', assetKind, setAssetKind, [['all', '所有类型'], ['video', '视频'], ['image', '图片']]),
+            filter('素材状态', 'status', assetFilter, setAssetFilter, [['all', '所有状态'], ['enabled', '草稿已启用'], ['disabled', '草稿已停用'], ['available', '可用'], ['missing', '缺失'], ['unsupported', '格式不支持'], ['blocked', '访问阻断'], ['duplicate', '重复']]),
+            filter('素材排序', 'sort', assetSort, setAssetSort, [['name', '名称'], ['size-desc', '文件大小 · 从大到小'], ['modified-desc', '修改时间 · 从新到旧']]),
+            filter('素材视图', 'view', assetView, setAssetView, [['grid', '网格'], ['list', '列表']]),
+            filter('导入目标', 'target', assetTarget, setAssetTarget, [['clips', '片头'], ['savers', '屏保']]),
+            field('导入片头或屏保', h('input', { 'data-path': 'assets.import', type: 'file', accept: '.mp4,.m4v,.webm,.mov,.png,.jpg,.jpeg,.webp,.gif,.avif', disabled: !capability || !!libraryBusy || !limits, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; return importAsset(file) } }), !capability ? '宿主未开放素材导入。' : limits ? '单文件 ' + formatBytes(limits.fileBytes) + '；每池 ' + limits.poolFiles + ' 项；总容量 ' + formatBytes(limits.totalBytes) + '。' : '读取库存后显示实际导入上限。')),
+          h('p', { className: 'dbn-cfg-note', role: 'status' }, libraryMessage),
+          libraryError ? h('p', { className: 'dbn-cfg-note', role: 'alert', 'data-tone': 'error' }, libraryError) : null,
+          assetLibrary && assetLibrary.warnings && assetLibrary.warnings.length ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'warn' }, assetLibrary.warnings.join('；')) : null,
+          h('div', { className: 'dbn-studio-actions' }, h('span', { role: 'status' }, items.length + ' 项结果 · 已选 ' + assetSelection.length + ' 项'), tool('全选当前结果', function () { setAssetSelection(function (previous) { return Array.from(new Set(previous.concat(items.filter(function (item) { return item.status === 'available' || item.status === 'unknown' }).map(function (item) { return item.pool + '/' + item.id })))) }) }, !items.length), tool('清空选择', function () { setAssetSelection([]) }, !assetSelection.length), tool('批量启用', function () { batchAssets(true) }, !assetSelection.length), tool('批量停用', function () { batchAssets(false) }, !assetSelection.length)),
+          h('div', { className: 'dbn-studio-asset-grid', 'data-asset-view': assetView, 'aria-label': '素材结果', 'aria-busy': !!libraryBusy }, items.length ? items.map(function (item) {
+            var key = item.pool + '/' + item.id, preferenceKey = item.pool === 'clips' ? 'disabledClips' : 'disabledSavers', enabled = (cfg.media[preferenceKey] || []).indexOf(item.id) < 0
+            var available = item.status === 'available' || item.status === 'unknown', metadata = assetMetadata[key + '@' + item.modifiedAt + '@' + item.url]
+            return h('article', { key: key, className: 'dbn-studio-asset', 'data-asset-id': item.id },
+              h(AssetThumbnail, { item: item, metadata: metadata, cacheKey: key + '@' + item.modifiedAt + '@' + item.url, statusLabel: statusNames[item.status], active: activeZone === 'assets' && open, queue: assetProbeQueue.current, receive: function (cacheKey, result) { if (life.current.mounted) setAssetMetadata(function (previous) { var next = Object.assign({}, previous); next[cacheKey] = result; return next }) } }),
+              h('div', { className: 'dbn-studio-asset-info' }, h('h5', { title: item.name }, item.name), h('p', null, (item.pool === 'clips' ? '片头' : '屏保') + ' · ' + (item.mime || item.kind || '类型未知')), h('p', null, formatBytes(item.size) + ' · ' + statusNames[item.status] + (item.duplicateOf ? ' · 重复：' + item.duplicateOf : '')), h('p', { className: 'dbn-studio-asset-codec', title: '文件头或容器内的编码声明，不代表当前浏览器的解码支持。' }, typeof item.codec === 'string' && item.codec.trim() ? '编码：' + item.codec.trim() + (item.codecSource === 'image-header' ? '（图像头部声明）' : '（容器声明）') : '编码未知'), h('p', { className: 'dbn-studio-asset-meta' }, metadata ? metadata.message : '分辨率 / 时长：待探测'), item.modifiedAt ? h('time', { dateTime: new Date(item.modifiedAt).toISOString() }, '修改于 ' + new Date(item.modifiedAt).toLocaleString()) : null),
+              h('div', { className: 'dbn-studio-asset-switches' }, h('label', null, h('input', { type: 'checkbox', className: 'dbn-cfg-check', 'aria-label': '选择素材 ' + item.name, checked: assetSelection.indexOf(key) >= 0, disabled: !available, onChange: function (event) { var checked = event.target.checked; setAssetSelection(function (previous) { return checked ? Array.from(new Set(previous.concat(key))) : previous.filter(function (selected) { return selected !== key }) }) } }), '选择'), h('label', null, h('input', { type: 'checkbox', className: 'dbn-cfg-check', 'aria-label': '启用素材 ' + item.name, checked: enabled, disabled: !available, onChange: function (event) { toggleDisabled(preferenceKey, item.id, event.target.checked) } }), '草稿启用')))
+          }) : h('p', { className: 'dbn-cfg-note' }, libraryBusy ? '正在读取…' : '没有匹配素材。可调整筛选，或导入后扫描。')))
+      }
+
 
       var media = (payload && payload.media) || { clips: [], savers: [] }
       var paths = (payload && payload.paths) || {}
@@ -1072,7 +1861,33 @@ window.__ModuleLoader__.load({
         (payload && payload.suiteConfig) || {},
         (cfg.extensions && cfg.extensions.suite) || {})
 
-      var busy = status === 'saving'
+      function copyMusicPath() {
+        var musicPath = typeof paths.music === 'string' ? paths.music : ''
+        if (!musicPath) return Promise.resolve(false)
+        function selectPath() {
+          if (!life.current.mounted) return false
+          var input = musicPathInput.current
+          if (input) { input.focus(); input.select() }
+          setMusicPathMessage('请选择路径后按 Ctrl+C 复制。')
+          return false
+        }
+        var clipboard = window.navigator && window.navigator.clipboard
+        if (!clipboard || typeof clipboard.writeText !== 'function') return Promise.resolve(selectPath())
+        return Promise.resolve().then(function () { return clipboard.writeText(musicPath) }).then(function () {
+          if (life.current.mounted) setMusicPathMessage('音乐路径已复制。')
+          return true
+        }, selectPath)
+      }
+
+      function engineValue(path) { return path.reduce(function (value, key) { return value && value[key] }, engineDraft) }
+      function engineText(label, path, hint) { return field(label, h('input', { type: 'text', maxLength: path[0] === 'qrText' ? 400 : undefined, value: engineValue(path) || '', onChange: engineInput(path) }), hint || '') }
+      function engineSelect(label, path, values, hint) { return field(label, h('select', { value: engineValue(path), onChange: engineInput(path) }, values.map(function (pair) { return h('option', { key: pair[0], value: pair[0] }, pair[1]) })), hint || '') }
+      function actionButton(label, action) { return h('button', { key: label, type: 'button', className: 'dbn-cfg-btn', disabled: busy, onClick: function () { if (!busy) return action() } }, label) }
+      function engineButtons(label, children) { return h('div', { key: label, 'data-zone': /目录|音乐试听/.test(label) ? 'assets' : /550C 预览/.test(label) ? 'playback' : 'identity', className: 'dbn-cfg-field' }, h('span', { className: 'dbn-cfg-label' }, label), h('div', { className: 'dbn-cfg-control', style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }, children)) }
+      function receiveQr(value) { changeDraft(life.current.draft, Object.assign({}, life.current.engine, { qrText: value.text, qrPayload: value.payload })) }
+
+      var dirty = !!baseline && (!sameDraft(draft, baseline.config) || !sameDraft(enginePreferences(engineDraft), enginePreferences(baseline.engine)))
+      var busy = status === 'saving' || assetBusy
       var header = h('div', { className: 'dbn-cfg-bar' },
         h('span', {
           className: 'dbn-cfg-pill',
@@ -1090,21 +1905,23 @@ window.__ModuleLoader__.load({
             key: 'reload',
             type: 'button',
             className: 'dbn-cfg-btn',
-            onClick: function () { if (!busy) load() },
+            onClick: function () { if (!busy) return load() },
             'aria-disabled': busy ? 'true' : undefined,
           }, '重新读取'),
+          h('button', { type: 'button', className: 'dbn-cfg-btn', 'aria-disabled': busy || !life.current.history.length ? 'true' : undefined, onClick: function () { if (!busy) undoDraft() } }, '撤销'),
+          h('button', { type: 'button', className: 'dbn-cfg-btn', 'aria-disabled': busy ? 'true' : undefined, onClick: function () { if (!busy) checkDraft() } }, '校验草稿'),
           h('button', {
             key: 'save',
             type: 'button',
             className: 'dbn-cfg-btn dbn-cfg-btn--primary',
-            onClick: function () { if (!busy) save() },
-            'aria-disabled': busy ? 'true' : undefined,
+            onClick: function () { if (!busy) return save() },
+            'aria-disabled': busy || payload.recovery && payload.recovery.blocked ? 'true' : undefined,
           }, busy ? '保存中…' : '保存'),
           h('button', {
             key: 'preview',
             type: 'button',
             className: 'dbn-cfg-btn',
-            onClick: function () { if (!busy) preview() },
+            onClick: function () { if (!busy) return preview() },
             'aria-disabled': busy ? 'true' : undefined,
           }, '预览'),
         ] : null,
@@ -1112,8 +1929,8 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'dbn-cfg-btn dbn-cfg-btn--ghost',
           'aria-expanded': open ? 'true' : 'false',
-          'aria-controls': 'dbn-cfg-body',
-          onClick: function () { setOpen(function (value) { return !value }) },
+          'aria-controls': instance.current + '-body',
+          onClick: function () { if (open) { cancelIdentityJob(); cancelMusicJob(); stopAudition(); if (assetProbeQueue.current) assetProbeQueue.current.cancelAll() }; setOpen(function (value) { return !value }) },
         }, open ? '收起' : '展开',
         h('span', {
           className: 'dbn-cfg-chev',
@@ -1130,31 +1947,8 @@ window.__ModuleLoader__.load({
           ? '已保存，下次启动生效。'
           : warnings.length ? '迁移或校验提示：' + warnings.join('；') : ''
 
-      return h('div', { className: 'dbn-cfg' },
-        h('style', { key: 'dbn-cfg-css' }, CFG_CSS),
-        header,
-        h('div', {
-          className: 'dbn-sr',
-          role: 'status',
-          'aria-live': 'polite',
-          'aria-atomic': 'true',
-        }, liveStatus),
-        h('div', {
-          className: 'dbn-sr',
-          role: 'alert',
-          'aria-live': 'assertive',
-          'aria-atomic': 'true',
-        }, error || ''),
-        h('div', { id: 'dbn-cfg-body' }, open ? h('div', { className: 'dbn-cfg-body' },
-          status === 'saved'
-            ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'ok' }, '已保存。下次启动生效。')
-            : null,
-          error ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'error' }, error) : null,
-          warnings.length
-            ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'warn' }, '迁移/校验提示：' + warnings.join('；'))
-            : null,
-
-          section('片头', [
+      var definitions = [
+section('片头', [
             section('播放与模板', [
               switchField('启用片头', cfg.enabled, checkbox(['enabled'])),
               field('播放频率', h('select', {
@@ -1171,8 +1965,10 @@ window.__ModuleLoader__.load({
               },
               h('option', { value: 'random' }, '随机：视频 或 suite 二选一'),
               h('option', { value: 'clip' }, '只播视频（animation）'),
-              h('option', { value: 'suite' }, '只播 suite（原版引擎）')),
-              '随机模式每次启动掷一次：一半只播一段视频，一半播 suite 第一幕 + 第二幕。'),
+              h('option', { value: 'suite' }, '只播 suite（原版引擎）'),
+              h('option', { value: '550c' }, '只播 550C / UEG（原版引擎）'),
+              h('option', { value: 'random-all' }, '随机：视频、suite、550C 三选一')),
+              '原随机保持视频与 suite 各半；三选一时每个引擎各占 1/3。三种引擎均在本页配置，统一保存。'),
               field('suite 第一幕', (function () {
                 var options = [h('option', { key: 'auto', value: 'auto' }, '跟随 suite 配置（auto）')]
                 var list = (payload && payload.suiteTemplates) || []
@@ -1338,6 +2134,60 @@ window.__ModuleLoader__.load({
             }, '这些字段写入 nexus 配置的 extensions.suite，并覆盖 dsh-startup.json 的同名键；旧 suite 配置文件不会被改写。'),
           ], { stack: true }),
 
+          section('550C / UEG 原版配置', engineDraft ? [
+            section('550C 片头', [
+              engineSelect('550C 片头档位', ['mode'], [['off', '关闭'], ['simple', '简易 · 约 4 秒'], ['full', '完整 · 约 17 秒']]),
+              engineSelect('550C 配色', ['scheme'], [['amber', '琥珀'], ['green', '绿'], ['cyan', '青'], ['white', '白']]),
+              engineButtons('550C 预览', [actionButton('预览 550C', function () { return preview('splash') })]),
+            ], { level: 2 }),
+            section('UEG 登录与身份卡', [
+              engineSelect('UEG 登录界面', ['login'], [['off', '关闭'], ['ueg', 'UEG 登录界面']]),
+              engineSelect('UEG 配音', ['voice'], [['off', '关闭'], ['female', '女声 · 开发中'], ['male', '男声']]),
+              engineSelect('UEG 自动进入', ['autoplay'], [['on', '自动'], ['off', '手动确认']]),
+              engineSelect('UEG 节奏', ['speed'], [['slow', '慢'], ['normal', '标准'], ['fast', '快']], '沿用原版偏好；当前 UEG 三幕播放采用原版固定节奏。'),
+              engineText('UEG 用户名', ['user']),
+              engineText('英文名 / 拼音', ['card', 'en']),
+              engineText('职务 / 所属单位', ['card', 'post']),
+              engineText('授权等级', ['card', 'level']),
+              engineText('签发机构', ['card', 'issuer']),
+              engineText('有效期', ['card', 'valid']),
+              engineText('许可范围', ['card', 'scope']),
+              engineText('生物特征', ['card', 'bio']),
+              field('导入身份照片', h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', disabled: busy, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; if (file) return engineAction(function () { return importPhoto(file) }, function (photo) { updateEngine(['photo'], photo) }) } }), 'JPEG / PNG / WebP / GIF，最大 5 MiB、1600 万像素，8 秒处理超时；自动居中裁成 256 × 256，点击保存后生效。'),
+              engineButtons('身份照片', [engineDraft.photo ? h('img', { key: 'photo', src: engineDraft.photo, alt: '身份照片预览', width: 76, height: 96, style: { objectFit: 'cover', borderRadius: 8 } }) : h('span', { key: 'empty' }, '使用默认照片'), actionButton('清除照片', function () { updateEngine(['photo'], '') })]),
+              engineText('二维码内容', ['qrText'], '可填写链接或文字，再生成二维码。也可从图片识别。'),
+              field('识别二维码图片', h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', disabled: busy, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; if (file) return engineAction(function (settings) { return decodeIdentityQr(settings, file) }, receiveQr) } }), '仅在本机识别；8 秒超时，切换分区或收起卡片会取消，旧二维码草稿保留。'),
+              engineButtons('身份卡二维码', [actionButton('生成二维码', function () { return engineAction(function (settings) { return settings.makeQr(engineDraft.qrText) }, receiveQr) }), actionButton('清除二维码', function () { changeDraft(life.current.draft, Object.assign({}, life.current.engine, { qrText: '', qrPayload: '' })) }), h('span', { key: 'qr-state', role: 'status' }, engineDraft.qrPayload ? '已配置二维码，点击保存后生效。' : '未配置二维码')]),
+              engineButtons('UEG 预览', [actionButton('预览 UEG', function () { return preview('ueg') })]),
+            ], { level: 2 }),
+            section('550C 背景音乐', [
+              switchField('启用 550C 音乐', engineDraft.bgm.enabled, engineInput(['bgm', 'enabled'])),
+              field('550C 音量', h('input', { type: 'number', min: 0, max: 1, step: 0.05, value: engineDraft.bgm.volume, onChange: engineInput(['bgm', 'volume'], true) }), '0 至 1。'),
+              field('550C 音乐淡出 (ms)', h('input', { type: 'number', min: 300, max: 4000, step: 100, value: engineDraft.bgm.fade, onChange: engineInput(['bgm', 'fade'], true) }), ''),
+              engineSelect('550C 当前曲目', ['bgm', 'current'], [['', '无']].concat(engineDraft.tracks.map(function (track) { return [track.id, track.name] }))),
+              field('550C 音乐目录', h('input', { type: 'text', value: typeof paths.music === 'string' ? paths.music : '', readOnly: true, ref: musicPathInput, placeholder: '重新加载插件以获取音乐目录', onFocus: function (event) { event.target.select() } }), '音乐文件可集中放在这里，然后从下方“导入 550C 音乐”选择；导入后存入本机曲库。'),
+              engineButtons('目录操作', [h('button', { key: 'copy-music-path', type: 'button', className: 'dbn-cfg-btn', disabled: typeof paths.music !== 'string' || !paths.music, onClick: copyMusicPath }, '复制音乐路径'), h('span', { key: 'music-path-message', role: 'status', 'aria-live': 'polite' }, musicPathMessage)]),
+              field('导入 550C 音乐', h('input', { type: 'file', accept: 'audio/*', disabled: busy, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; if (file) return engineAction(function (settings) { return importMusicFile(settings, file) }, refreshTracks) } }), '导入、改名和移除立即生效；曲库总上限 3.6 MB。读取与解码共用 8 秒超时，切换分区或收起卡片会取消导入；失败保留原曲库。播放开关、选曲和音量通过顶部保存。'),
+              engineButtons('音乐试听', [actionButton('试听当前曲目', function () { return engineAction(function (settings) { return settings.previewMusic(life.current.engine.bgm.current, draftAudioMix(life.current.draft.audio)) }) }), actionButton('停止试听', function () { return engineAction(function (settings) { return settings.stopMusic() }) })]),
+              h('p', { key: 'library-size', 'data-zone': 'assets', className: 'dbn-cfg-note dbn-cfg-span' }, '曲库已用 ' + (engineDraft.tracks.reduce(function (sum, track) { return sum + (Number(track.bytes) || 0) }, 0) / 1024 / 1024).toFixed(2) + ' / 3.6 MB'),
+              engineDraft.tracks.map(function (track, index) {
+                var label = '曲目 ' + (index + 1)
+                var inputId = nextId('track', track.id)
+                var durationId = inputId + '-duration'
+                return h('div', { key: track.id, 'data-zone': 'assets', className: 'dbn-cfg-track dbn-cfg-span', role: 'group', 'aria-label': label },
+                  h('div', { className: 'dbn-cfg-track-head' },
+                    h('label', { className: 'dbn-cfg-track-label', htmlFor: inputId }, label),
+                    h('span', { className: 'dbn-cfg-track-time', id: durationId }, Math.round(Number(track.duration) || 0) + ' 秒')),
+                  h('div', { className: 'dbn-cfg-track-edit' },
+                    h('input', { id: inputId, className: 'dbn-cfg-input', type: 'text', value: track.name, 'aria-describedby': durationId, onChange: function (event) { var name = event.target.value; var next = Object.assign({}, life.current.engine, { tracks: life.current.engine.tracks.map(function (item) { return item.id === track.id ? Object.assign({}, item, { name: name }) : item }) }); life.current.engine = next; setEngineDraft(next) } }),
+                    h('div', { className: 'dbn-cfg-track-actions' },
+                      React.cloneElement(actionButton('保存曲名', function () { return engineAction(function (settings) { return settings.renameMusic(track.id, track.name) }, refreshTracks) }), { 'aria-label': '保存' + label + ' 的曲名' }),
+                      React.cloneElement(actionButton('移除曲目', function () { setPendingDelete({ id: track.id, name: track.name, focus: inputId }) }), { 'aria-label': '移除' + label }))))
+              }),
+            ], { level: 2 }),
+            h('p', { key: '550c-note', className: 'dbn-cfg-note dbn-cfg-span' }, '550C 与 UEG 沿用原有本机配置。普通配置点击顶部保存；预览只使用临时草稿。'),
+          ] : [h('p', { key: '550c-loading', className: 'dbn-cfg-note dbn-cfg-span', role: editorFailure ? 'alert' : 'status' }, editorFailure ? '550C 配置读取失败：' + editorFailure + '。请重新打开插件页重试。' : '正在读取 550C 配置…')], { stack: true }),
+
           section('屏保', [
             switchField('启用屏保', cfg.saver.enabled, checkbox(['saver', 'enabled'])),
             field('空闲触发 (ms)', h('input', {
@@ -1355,6 +2205,7 @@ window.__ModuleLoader__.load({
             }), ''),
             switchField('显示退出提示', cfg.saver.hint, checkbox(['saver', 'hint'])),
             switchField('点击破屏', cfg.saver.breakEffect, checkbox(['saver', 'breakEffect'])),
+            field('指针动效', h('select', { value: cfg.saver.pointerEffect || 'random', onChange: select(['saver', 'pointerEffect']) }, [['none', '关闭'], ['random', '随机'], ['ripples', '涟漪'], ['attract', '引力'], ['lens', '透镜']].map(function (item) { return h('option', { key: item[0], value: item[0] }, item[1]) })), '保留原版屏保指针表现；减少动态效果偏好仍由运行时处理。'),
             field('破屏风格', h('select', {
               value: cfg.saver.breakStyle, onChange: select(['saver', 'breakStyle']),
             },
@@ -1366,19 +2217,21 @@ window.__ModuleLoader__.load({
             sliderField('音量', cfg.saver.volume, ['saver', 'volume']),
           ]),
 
+          cfg.wallpaper ? section('壁纸', [
+            switchField('启用壁纸', cfg.wallpaper.enabled, checkbox(['wallpaper', 'enabled'])),
+            field('壁纸图片', h('input', { type: 'text', value: cfg.wallpaper.image || '', onChange: select(['wallpaper', 'image']) }), '填写原配置使用的图片地址；保存前只编辑草稿，不会在设置卡中自动加载。'),
+            field('壁纸颜色', h('input', { type: 'text', value: cfg.wallpaper.color || '', placeholder: '留空或颜色值，例如 #141b24', onChange: select(['wallpaper', 'color']) }), '壁纸配色与本设置卡片的深浅主题相互独立。'),
+            sliderField('壁纸不透明度', cfg.wallpaper.opacity, ['wallpaper', 'opacity']),
+          ]) : null,
+
           section('素材池', [
-            h('p', { className: 'dbn-cfg-note dbn-cfg-span', key: 'media-note' },
-              '片头：' + media.clips.length + ' 个；屏保：' + media.savers.length + ' 个。取消勾选即禁用该素材。'),
             paths.media
               ? h('p', { className: 'dbn-cfg-path dbn-cfg-span', key: 'path-media' }, '素材目录：' + paths.media)
               : null,
             paths.suite
               ? h('p', { className: 'dbn-cfg-path dbn-cfg-span', key: 'path-suite' }, 'suite 引擎目录：' + paths.suite)
               : null,
-            h('h5', { className: 'dbn-cfg-mini dbn-cfg-span', key: 'mini-clips' }, '片头素材'),
-            mediaList('disabledClips', media.clips),
-            h('h5', { className: 'dbn-cfg-mini dbn-cfg-span', key: 'mini-savers' }, '屏保素材'),
-            mediaList('disabledSavers', media.savers),
+            h('p', { className: 'dbn-cfg-note dbn-cfg-span', key: 'media-draft' }, '本区同时管理片头、屏保和原版 550C 曲库。三类素材保留各自存储与ID。'),
           ], { stack: true }),
 
           section('高级', [
@@ -1391,7 +2244,106 @@ window.__ModuleLoader__.load({
             h('option', { value: 'on' }, '强制开启'),
             h('option', { value: 'off' }, '强制关闭')), ''),
           ])
-        ) : null))
+      ]
+      function qrPreview(payload) {
+        try {
+          var match = /^(\d+):([A-Za-z0-9+/]+={0,2})$/.exec(payload || '')
+          var size = match && Number(match[1])
+          if (!match || size < 21 || size > 177 || (size - 21) % 4 || typeof window.atob !== 'function') return null
+          var bytes = window.atob(match[2]), commands = []
+          if (bytes.length !== Math.ceil(size * size / 8)) return null
+          for (var index = 0; index < size * size; index++) if (bytes.charCodeAt(index >> 3) & (1 << (7 - (index & 7)))) commands.push('M' + (index % size + 4) + ' ' + (Math.floor(index / size) + 4) + 'h1v1h-1z')
+          return h('svg', { className: 'dbn-studio-qr', role: 'img', 'aria-label': '身份卡真实二维码', viewBox: '0 0 ' + (size + 8) + ' ' + (size + 8), shapeRendering: 'crispEdges' }, h('rect', { width: size + 8, height: size + 8, fill: '#fff' }), h('path', { d: commands.join(''), fill: '#000' }))
+        } catch (failure) { return null }
+      }
+      function identityPreview() {
+        if (!engineDraft) return h('p', { className: 'dbn-cfg-note' }, '身份编辑器加载后显示本地草稿。')
+        var card = engineDraft.card || {}, qr = qrPreview(engineDraft.qrPayload)
+        return h('figure', { className: 'dbn-studio-identity', 'aria-label': '身份卡草稿预览' },
+          h('figcaption', null, 'UEG · 身份卡草稿', h('span', { className: 'dbn-studio-badge' }, '仅本机预览')),
+          h('div', { className: 'dbn-studio-identity-body' },
+            engineDraft.photo ? h('img', { className: 'dbn-studio-photo', src: engineDraft.photo, alt: '当前草稿身份照片', width: 112, height: 112 }) : h('div', { className: 'dbn-studio-photo dbn-studio-placeholder', role: 'img', 'aria-label': '默认照片占位' }, 'UEG'),
+            h('div', { className: 'dbn-studio-identity-text' }, h('strong', null, engineDraft.user || '未填写姓名'), h('p', null, card.en || '英文名 / 拼音'), h('p', null, card.post || '职务 / 所属单位'), h('dl', null, [['授权等级', card.level], ['签发机构', card.issuer], ['有效期', card.valid], ['许可范围', card.scope], ['生物特征', card.bio]].map(function (pair) { return h('div', { key: pair[0] }, h('dt', null, pair[0]), h('dd', null, pair[1] || '—')) }))),
+            qr || h('p', { className: 'dbn-cfg-note' }, '生成二维码后显示真实位矩阵。')),
+          h('p', { className: 'dbn-cfg-note' }, '静态身份草稿；完整演出使用“预览 UEG”。'))
+      }
+      function overviewView() {
+        var engineNames = { random: 'Animation / Suite · 各 50%', clip: 'Animation · 视频片头', suite: 'Suite · 原版双幕', '550c': '550C / UEG · 原版', 'random-all': 'Animation / Suite / 550C · 各 1/3' }
+        var frequency = { session: '每个会话一次', daily: '每天一次', always: '每次启动' }
+        var enabledClips = media.clips.filter(function (item) { return (cfg.media.disabledClips || []).indexOf(item.id) < 0 }).length
+        var enabledSavers = media.savers.filter(function (item) { return (cfg.media.disabledSavers || []).indexOf(item.id) < 0 }).length
+        var runtime = window.__BOOT_NEXUS__, current = runtime && runtime.plan
+        var cards = [
+          ['播放与编排', 'playback', engineNames[cfg.boot.choice] || cfg.boot.choice, frequency[cfg.boot.mode] || cfg.boot.mode],
+          ['素材库', 'assets', enabledClips + ' 个片头 / ' + enabledSavers + ' 个屏保', '当前草稿已启用素材'],
+          ['音频', 'audio', 'Animation ' + (cfg.boot.sound ? '开' : '关') + ' · Suite ' + (suiteCfg.bgmEnabled ? '开' : '关') + ' · 550C ' + (engineDraft && engineDraft.bgm.enabled ? '开' : '关'), '屏保声音' + (cfg.saver.sound ? '开启' : '关闭')],
+          ['身份与品牌', 'identity', engineDraft && engineDraft.user || '默认身份', suiteCfg.identity || 'Suite 默认身份'],
+        ]
+        return h('div', { className: 'dbn-studio-overview', 'data-overview': true },
+          h('p', { className: 'dbn-studio-intro' }, '安排一次属于你的启动。保留三套原版演出，所有偏好在这张卡片内完成。'),
+          h('div', { className: 'dbn-studio-summary-grid' }, cards.map(function (card) { return h('button', { key: card[1], type: 'button', className: 'dbn-studio-summary', 'aria-label': '查看' + card[0], onClick: function () { activateZone(card[1]); focusId(instance.current + '-tab-' + card[1]) } }, h('span', null, card[0]), h('strong', null, card[2]), h('small', null, card[3])) })),
+          h('div', { className: 'dbn-studio-states' }, h('p', null, '草稿：' + (dirty ? '有未保存修改' : '与保存基线一致')), h('p', null, '保存基线：' + (baseline && baseline.digest ? String(baseline.digest).slice(0, 12) : '宿主未返回摘要')), h('p', null, '运行态：' + (runtime ? (runtime.state || runtime.phase || '已加载') : '尚未加载') + (current && current.boot ? ' · ' + (engineNames[current.boot.choice] || current.boot.choice || current.boot.mode || '') : '；当前页面没有演出计划'))))
+      }
+      function audioMixerView() {
+        var fields = [['masterVolume', '总音量倍率'], ['muted', '全局静音'], ['videoVolume', '视频音量倍率'], ['suiteVolume', 'Suite 音量倍率'], ['musicVolume', '音乐音量倍率'], ['voiceVolume', '语音音量倍率'], ['effectsVolume', '音效音量倍率']]
+        var declared = fields.filter(function (pair) { return descriptors['audio.' + pair[0]] && cfg.audio && cfg.audio[pair[0]] !== undefined })
+        if (!declared.length) return h('p', { className: 'dbn-cfg-note' }, '当前宿主尚未声明统一音频倍率，原版声音偏好仍可独立编辑。')
+        return h('section', { className: 'dbn-cfg-sub', 'aria-label': '统一音频混音' }, h('h4', { className: 'dbn-cfg-subtitle' }, '统一音频混音'),
+          h('p', { className: 'dbn-cfg-note' }, '原版音量 × 分组倍率 × 总音量倍率；默认 100% 保留 Animation / Suite / 550C 各自原始音量。全局静音只在播放时生效，未保存的倍率也用于临时预览和曲目试听。'),
+          h('div', { className: 'dbn-cfg-grid' }, declared.map(function (pair) { return pair[0] === 'muted' ? switchField(pair[1], cfg.audio[pair[0]], checkbox(['audio', pair[0]])) : sliderField(pair[1], cfg.audio[pair[0]], ['audio', pair[0]]) })))
+      }
+      function transferView() {
+        return h('section', { className: 'dbn-cfg-sub', 'aria-label': '配置与草稿管理' }, h('h4', { className: 'dbn-cfg-subtitle' }, '配置与草稿管理'),
+          h('p', { className: 'dbn-cfg-note' }, '配置文件仅包含 Nexus 主机草稿及扩展；身份照片、二维码和原生曲库保留在本机。导入只进入草稿。'),
+          h('div', { className: 'dbn-studio-actions' }, actionButton('导出配置', exportConfig), actionButton('重置全部草稿', function () { resetDraft() })),
+          field('导入配置文件', h('input', { type: 'file', accept: 'application/json,.json', 'data-path': 'transfer.import', disabled: busy, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; return importConfig(file) } }), '支持 Nexus Studio 导出格式及原有裸配置 JSON；上限 1 MB。'),
+          exportText ? [field('导出配置内容', h('textarea', { rows: 8, value: exportText, readOnly: true, 'data-path': 'transfer.export', onFocus: function (event) { event.target.select() } }), '可复制或下载为 JSON。'), actionButton('下载配置 JSON', downloadConfig)] : null,
+          field('编辑器主题', h('select', { value: uiTheme, 'data-path': 'ui.theme', onChange: function (event) { setUiTheme(event.target.value) } }, [['auto', '跟随系统'], ['dark', '深色'], ['light', '浅色']].map(function (item) { return h('option', { key: item[0], value: item[0] }, item[1]) })), '仅影响这张设置卡片。'))
+      }
+      function itemText(item) { if (typeof item === 'string' || typeof item === 'number') return String(item); if (!item || !item.props) return ''; return (Array.isArray(item.props.children) ? item.props.children : [item.props.children]).map(itemText).join(' ') }
+      var specialPanels = { overview: overviewView(), identity: identityPreview(), audio: audioMixerView(), assets: assetCenterView(), advanced: transferView() }
+      var searchResults = [], searchedPaths = Object.create(null)
+      function collectSearch(item) {
+        if (Array.isArray(item)) { item.forEach(collectSearch); return }
+        if (!item || !item.props) return
+        var path = item.props['data-field-path']
+        if (path && item.props['data-zone']) {
+          if (!searchedPaths[path] && (path + ' ' + itemText(item)).toLocaleLowerCase().indexOf(searchQuery.trim().toLocaleLowerCase()) >= 0) { searchedPaths[path] = true; searchResults.push({ path: path, label: itemText(item).slice(0, 84) }) }
+          return
+        }
+        collectSearch(item.props.children)
+      }
+      if (searchQuery.trim()) { formGroups.forEach(function (group) { collectSearch(group.items) }); Object.keys(specialPanels).forEach(function (key) { collectSearch(specialPanels[key]) }) }
+      var panels = STUDIO_ZONES.map(function (zone) {
+        var groups = formGroups.map(function (group) {
+          var items = group.items.filter(function (item) { return (item.props && item.props['data-zone'] || GROUP_ZONES[group.title] || 'advanced') === zone[0] })
+          if (!items.length) return null
+          var titleId = nextId('group', zone[0] + '-' + group.title)
+          return h('section', { className: 'dbn-cfg-sub', key: group.title, 'aria-labelledby': titleId },
+            h('h4', { className: 'dbn-cfg-subtitle', id: titleId }, group.title),
+            h('div', { className: 'dbn-cfg-grid' }, items))
+        })
+        return h('section', { key: zone[0], id: instance.current + '-panel-' + zone[0], className: 'dbn-studio-panel', role: 'tabpanel', 'aria-labelledby': instance.current + '-tab-' + zone[0], hidden: activeZone !== zone[0], inert: activeZone !== zone[0] ? '' : undefined, tabIndex: 0 },
+          h('div', { className: 'dbn-studio-panel-head' }, h('h3', null, zone[1]), zone[0] !== 'overview' ? actionButton('重置本区', function () { resetDraft(zone[0]) }) : null),
+          specialPanels[zone[0]] || null, groups)
+      })
+      return h('div', { className: 'dbn-cfg', 'data-section': activeZone, 'data-ui-theme': uiTheme },
+        h('style', { key: 'dbn-cfg-css' }, CFG_CSS), header,
+        h('div', { className: 'dbn-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveStatus),
+        h('div', { className: 'dbn-sr', role: 'alert', 'aria-live': 'assertive', 'aria-atomic': 'true' }, error || ''),
+        h('div', { id: instance.current + '-body' }, open ? h('div', { className: 'dbn-cfg-body' },
+          h('p', { className: 'dbn-cfg-note', role: 'status', 'data-dirty': dirty ? 'true' : 'false' }, dirty ? '未保存的草稿' : status === 'saved' ? '已保存。下次启动生效。' : '与已保存配置一致'),
+          previewMessage ? h('p', { className: 'dbn-cfg-note', role: 'status' }, previewMessage) : null,
+          error ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'error' }, error) : null,
+          issues.length ? h('div', { className: 'dbn-studio-issues', role: 'region', 'aria-label': '草稿校验问题' }, h('h3', null, '请修正以下字段'), h('ul', null, issues.map(function (issue) { return h('li', { key: issue.path, id: fieldId(issue.path) + '-issue' }, h('button', { type: 'button', className: 'dbn-cfg-btn', 'data-issue-path': issue.path, onClick: function () { focusIssue(issue.path) } }, issue.path + '：' + issue.message)) }))) : null,
+          warnings.length ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'warn' }, '迁移/校验提示：' + warnings.join('；')) : null,
+          payload.recovery && payload.recovery.blocked ? h('p', { className: 'dbn-cfg-note', role: 'alert', 'data-tone': 'error' }, '原配置恢复阻断，保存暂停：' + (payload.recovery.readError || '备份尚未完成')) : null,
+          pendingDelete ? h('div', { className: 'dbn-studio-confirm', role: 'alertdialog', 'aria-modal': 'false', 'aria-labelledby': instance.current + '-delete-title', onKeyDown: function (event) { if (event.key === 'Escape') { event.preventDefault(); setPendingDelete(null); focusId(pendingDelete.focus) } } }, h('h3', { id: instance.current + '-delete-title' }, '移除曲目“' + pendingDelete.name + '”？'), h('p', null, '此操作会立即移除本机曲库内容。播放偏好和身份草稿保持暂存。'), h('div', { className: 'dbn-studio-actions' }, h('button', { type: 'button', className: 'dbn-cfg-btn', ref: function (node) { if (node && typeof node.focus === 'function') node.focus() }, onClick: function () { var id = pendingDelete.focus; setPendingDelete(null); focusId(id) } }, '保留曲目'), actionButton('确认移除', function () { var selected = pendingDelete; return engineAction(function (settings) { return settings.removeMusic(selected.id) }, function (result, settings) { refreshTracks(result, settings); setPendingDelete(null); focusId(instance.current + '-tab-assets') }) }))) : null,
+          h('div', { className: 'dbn-studio-search' }, h('label', { htmlFor: instance.current + '-search' }, '搜索设置'), h('input', { id: instance.current + '-search', type: 'search', className: 'dbn-cfg-input', value: searchQuery, placeholder: '字段名称、说明或配置路径', onChange: function (event) { setSearchQuery(event.target.value) } }), searchQuery.trim() ? h('div', { role: 'region', 'aria-label': '设置搜索结果', className: 'dbn-studio-search-results' }, searchResults.length ? searchResults.slice(0, 30).map(function (item) { return h('button', { key: item.path, type: 'button', className: 'dbn-cfg-btn', onClick: function () { setSearchQuery(''); focusIssue(item.path) } }, item.label) }) : h('p', null, '没有匹配字段。')) : null),
+          h('div', { className: 'dbn-studio-layout' },
+            h('div', { className: 'dbn-studio-nav', role: 'tablist', 'aria-label': 'Nexus Studio 配置分区' }, STUDIO_ZONES.map(function (zone) {
+              return h('button', { key: zone[0], type: 'button', className: 'dbn-studio-tab', role: 'tab', id: instance.current + '-tab-' + zone[0], 'aria-selected': activeZone === zone[0], 'aria-controls': instance.current + '-panel-' + zone[0], tabIndex: navFocus === zone[0] ? 0 : -1, onFocus: function () { setNavFocus(zone[0]) }, onClick: function () { activateZone(zone[0]) }, onKeyDown: function (event) { navKey(event, zone[0]) } }, zone[1])
+            })), h('div', { className: 'dbn-studio-content' }, panels))) : null))
     }
 
     function BootNexusSummary(props) {
@@ -1516,18 +2468,21 @@ window.__ModuleLoader__.load({
             if (registration !== null) return
             try { if (window[CARD_KEY]) return } catch (error) { /* no window */ }
             try {
-              registration = slots.inject(SLOT, function () {
-                return slots.register({
-                  name: SLOT,
-                  id: ENTRY_ID,
-                  order: 26,
-                  label: function () { return '开机动画' },
-                  inject: function () { return { runtime: React } },
-                }, BootNexusEntry)
+              registration = []
+              // All entry points share the original card and the same owner.
+              ;[
+                { name: SLOT, id: ENTRY_ID, order: 26 },
+                { name: 'plugins.bundle.config', key: 'dsh-boot-nexus' },
+              ].forEach(function (options) {
+                options.label = function () { return '开机动画' }
+                options.inject = function () { return { runtime: React } }
+                registration.push(slots.inject(options.name, function () {
+                  return slots.register(options, BootNexusEntry)
+                }))
               })
               try { window[CARD_KEY] = { dispose: withdraw } } catch (error) { /* no window */ }
             } catch (error) {
-              registration = null
+              withdraw()
               console.warn('boot-nexus: settings card not registered', error)
             }
           }
@@ -1538,9 +2493,11 @@ window.__ModuleLoader__.load({
             try {
               if (window[CARD_KEY] && window[CARD_KEY].dispose === withdraw) window[CARD_KEY] = null
             } catch (error) { /* no window */ }
-            try { if (typeof dispose === 'function') dispose() } catch (error) {
-              console.warn('boot-nexus: settings card not withdrawn', error)
-            }
+            dispose.reverse().forEach(function (release) {
+              try { if (typeof release === 'function') release() } catch (error) {
+                console.warn('boot-nexus: settings card not withdrawn', error)
+              }
+            })
           }
           if (typeof owner.effect === 'function') {
             owner.effect(function () { contribute(); return withdraw }, 'boot-nexus: settings card')
@@ -1553,11 +2510,164 @@ window.__ModuleLoader__.load({
       })
     }
 
+    function register550cSettings(ctx) {
+      if (!React || !ctx || typeof ctx.inject !== 'function') return
+      ctx.inject(['slots'], function (owner) {
+        if (!owner || typeof owner.effect !== 'function') return
+        owner.effect(function () {
+          var active = true
+          var engine = null
+          var editor = null
+          var script = null
+          var deadline = null
+          var controller = new AbortController()
+          var key = '__DBN_550C_SETTINGS__'
+          function clearDeadline() {
+            if (deadline !== null) { window.clearTimeout(deadline); deadline = null }
+          }
+          function cleanup() {
+            if (!active) return
+            active = false
+            controller.abort()
+            if (editor && window.__DBN_550C_EDITOR__ === editor) {
+              delete window.__DBN_550C_EDITOR__
+              editorChanged()
+            }
+            clearDeadline()
+            if (script) {
+              script.onload = script.onerror = null
+              if (script.parentNode) script.parentNode.removeChild(script)
+            }
+            if (engine) {
+              try { engine.dispose() } catch (error) { console.warn('boot-nexus: 550c settings cleanup failed', error) }
+              engine = null
+            }
+            if (window[key] === cleanup) delete window[key]
+          }
+          if (typeof window[key] === 'function') window[key]()
+          window[key] = cleanup
+          function fail(error) {
+            if (!active) return
+            console.warn('boot-nexus: 550c settings unavailable', error)
+            editorError = String((error && error.message) || error)
+            cleanup()
+            editorChanged()
+          }
+          var runtimeLoad = null
+          function loadStarter() {
+            if (typeof window.__DBN_START__ === 'function') return Promise.resolve(window.__DBN_START__)
+            if (runtimeLoad) return runtimeLoad
+            runtimeLoad = new Promise(function (resolve, reject) {
+              var node = document.createElement('script')
+              var timer = null
+              var settled = false
+              function finish(error) {
+                if (settled) return
+                settled = true
+                if (timer !== null) window.clearTimeout(timer)
+                controller.signal.removeEventListener('abort', aborted)
+                node.onload = node.onerror = null
+                if (node.parentNode) node.parentNode.removeChild(node)
+                if (error) reject(error)
+                else if (typeof window.__DBN_START__ !== 'function') reject(new Error('Nexus preview entry missing'))
+                else resolve(window.__DBN_START__)
+              }
+              function aborted() { finish(new Error('Nexus preview owner disposed')) }
+              node.src = ROUTE + '/boot.js'
+              node.setAttribute('data-dbn-manual', 'true')
+              node.onload = function () { finish() }
+              node.onerror = function () { finish(new Error('Nexus preview runtime load failed')) }
+              controller.signal.addEventListener('abort', aborted, { once: true })
+              timer = window.setTimeout(function () { finish(new Error('Nexus preview runtime timeout')) }, 10000)
+              document.head.appendChild(node)
+            }).catch(function (error) { runtimeLoad = null; throw error })
+            return runtimeLoad
+          }
+          function preview550c(kind) {
+            if (!active) return Promise.resolve(false)
+            var api = window.__BOOT_NEXUS__
+            if (api && typeof api.preview === 'function') return api.preview({ engine: '550c', preview: kind })
+            return window.fetch(ROUTE + '/plan.json', { cache: 'no-store', signal: controller.signal })
+              .then(function (response) {
+                if (!response.ok) throw new Error('Nexus preview plan HTTP ' + response.status)
+                return response.json()
+              })
+              .then(function (plan) {
+                if (!active) return false
+                if (!plan || !plan.engine550c || !plan.boot) throw new Error('Nexus preview plan missing 550c engine')
+                plan = JSON.parse(JSON.stringify(plan))
+                plan.enabled = true
+                plan.choice = '550c'
+                plan.engine550c.preview = kind
+                plan.acts = [{ kind: '550c', engine: plan.engine550c }]
+                plan.boot.maxMs = Math.max(Number(plan.boot.maxMs) || 0, 181000)
+                return loadStarter().then(function (start) {
+                  if (!active) return false
+                  var next = start(plan)
+                  if (!next || typeof next.clientReady !== 'function') throw new Error('Nexus preview start failed')
+                  return next
+                })
+              })
+              .catch(function (error) {
+                if (active) console.warn('boot-nexus: 550c preview failed', error)
+                return false
+              })
+          }
+          function install(descriptor) {
+            if (!active) return
+            try {
+              if (typeof window.__DBN_550C_FACTORY__ !== 'function') throw new Error('550c factory missing')
+              engine = window.__DBN_550C_FACTORY__(React, {
+                mode: 'settings', base: descriptor.base, storage: window.localStorage,
+                preview: preview550c
+              })
+              if (!engine.settings) throw new Error('550C editor API missing')
+              editor = { settings: engine.settings, preview: preview550c, active: function () { return active } }
+              window.__DBN_550C_EDITOR__ = editor
+              editorError = ''
+              editorChanged()
+            } catch (error) { fail(error) }
+          }
+          window.fetch(ROUTE + '/config', { cache: 'no-store', signal: controller.signal })
+            .then(function (response) {
+              if (!response.ok) throw new Error('550c config HTTP ' + response.status)
+              return response.json()
+            })
+            .then(function (payload) {
+              if (!active) return
+              var descriptor = payload && payload.engine550c
+              if (!descriptor || typeof descriptor.base !== 'string' || descriptor.base.indexOf(ROUTE + '/550c/') !== 0 || !/^\/[A-Za-z0-9_/-]+$/.test(descriptor.base)) throw new Error('550c descriptor unavailable')
+              script = document.createElement('script')
+              script.src = descriptor.base + '/engine.js'
+              script.onload = function () { clearDeadline(); install(descriptor) }
+              script.onerror = function () { fail(new Error('550c settings script load failed')) }
+              deadline = window.setTimeout(function () { fail(new Error('550c settings script timeout')) }, 10000)
+              document.head.appendChild(script)
+            })
+            .catch(fail)
+          return cleanup
+        }, 'boot-nexus: full 550c settings')
+      })
+    }
+
     exports.apply = function apply(ctx) {
       announce()
       try { window.setTimeout(function () { probe('after-800ms') }, 800) } catch (error) { /* no timer */ }
       try {
         registerCard(ctx)
+        register550cSettings(ctx)
+        if (ctx && typeof ctx.effect === 'function') {
+          var clientOwner = {}
+          window.__DBN_CLIENT_OWNER__ = clientOwner
+          ctx.effect(function () {
+            return function () {
+              if (window.__DBN_CLIENT_OWNER__ !== clientOwner) return
+              delete window.__DBN_CLIENT_OWNER__
+              var runtime = window.__BOOT_NEXUS__
+              if (runtime && typeof runtime.dispose === 'function') runtime.dispose()
+            }
+          }, 'boot-nexus: client runtime lifecycle')
+        }
       } catch (error) {
         console.warn('boot-nexus: client half failed', error)
       }

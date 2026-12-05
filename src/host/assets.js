@@ -13,6 +13,7 @@
  */
 
 import { extname, basename } from 'node:path'
+export { createAssetRepository, ensureMediaDirectory, MEDIA_LIMITS } from './asset-repository.js'
 
 const MIME = Object.freeze({
   '.mp4': 'video/mp4',

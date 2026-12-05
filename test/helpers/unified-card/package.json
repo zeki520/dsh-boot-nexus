@@ -1,0 +1,11 @@
+{
+  "name": "boot-nexus-unified-card-fixture",
+  "private": true,
+  "type": "module",
+  "description": "Isolated test-only React browser verification dependencies",
+  "devDependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "playwright": "1.58.2"
+  }
+}

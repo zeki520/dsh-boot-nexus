@@ -145,3 +145,35 @@ test('readConfigFile reports missing, corrupt and valid files', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('corrupt backup failure explicitly blocks overwriting the original bytes', async () => {
+  const original = '{ damaged operator settings'
+  const disk = new Map([['settings.json', original]])
+  const fs = { readFile: async (path) => disk.get(path), copyFile: async () => { throw Object.assign(new Error('backup disk full'), { code: 'ENOSPC' }) } }
+  const result = await readConfigFile('settings.json', { fs, now: () => 123 })
+  assert.equal(result.exists, true)
+  assert.equal(result.corrupt, true)
+  assert.equal(result.backupSucceeded, false)
+  assert.equal(result.writeBlocked, true)
+  assert.equal(result.backup, undefined, 'a missing backup is never presented as a real file')
+  assert.ok(result.warnings.some((w) => w.includes('backup failed')))
+  assert.equal(disk.get('settings.json'), original)
+})
+
+test('a non-ENOENT read failure is not an absent config or migration permission', async () => {
+  const result = await readConfigFile('settings.json', { fs: { readFile: async () => { throw Object.assign(new Error('sharing denied'), { code: 'EACCES' }) } } })
+  assert.equal(result.exists, true)
+  assert.equal(result.writeBlocked, true)
+  assert.equal(result.readError, 'EACCES')
+  assert.equal(result.config.enabled, true)
+})
+
+test('normalization preserves unknown media and advanced settings across repeated migrations', () => {
+  const original = { media: { futureMedia: { enabled: false, ids: ['kept'] } }, advanced: { futureDiagnostics: { level: 3 } }, boot: { futureBoot: 7 }, extensions: { privateExtension: { tokenLikeFixture: 'local-only' } }, legacy: { suite: { unknown: 9 } } }
+  const once = normalize(original)
+  assert.deepEqual(once.extensions.media.futureMedia, original.media.futureMedia)
+  assert.deepEqual(once.extensions.advanced.futureDiagnostics, original.advanced.futureDiagnostics)
+  assert.deepEqual(normalize(once), once)
+  assert.deepEqual(normalize(normalize(once)), once)
+  assert.deepEqual(once.legacy, original.legacy)
+})

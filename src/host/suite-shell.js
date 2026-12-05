@@ -11,8 +11,9 @@ function jsonForScript(value) {
  * carries the globals and the tiny postMessage bridge; everything else is the
  * original splash.js served from the token route.
  */
-export function buildSuiteShell({ base, nonce, config, template, template2, jump }) {
+export function buildSuiteShell({ base, nonce, config, template, template2, jump, audioMix }) {
   const globals = {
+    __DBN_SUITE_AUDIO_MIX__: audioMix || null,
     __DSH_STARTUP__: {
       ...config,
       enabled: true,

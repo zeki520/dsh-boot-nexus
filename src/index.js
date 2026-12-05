@@ -9,7 +9,7 @@
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { promises as fsp } from 'node:fs'
-import { randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,17 +24,21 @@ import {
 import {
   normalize,
   migrateLegacy,
-  readConfigFile,
-  writeConfigFileAtomic,
+  createConfigRepository,
+  validateConfig,
   configDigest,
   toRuntimePlan,
 } from './host/config.js'
+import { CONFIG_SCHEMA, DEFAULTS } from './shared/config-schema.js'
+import { resolveAudioMix } from './shared/audio-mix.js'
 import { CRITICAL_CSS } from './host/css.js'
 import { buildRows, contribute } from './host/rows.js'
-import { buildMediaPlan, mediaIds, mimeOf } from './host/assets.js'
+import { mediaIds, createAssetRepository, ensureMediaDirectory } from './host/assets.js'
 import { seedBundledMedia } from './host/seed.js'
 import { buildBootActs, buildSuitePlan, effectiveSuiteConfig, findSuitePackage, listSuiteTemplates, rewriteSplash } from './host/suite.js'
 import { createSuiteRoutes } from './host/suite-routes.js'
+import { create550cRoutes, build550cPlan } from './host/550c-routes.js'
+import { resolveBootChoice } from './host/choices.js'
 import { createRoutes, createTrustFence, mountRoutes } from './host/routes.js'
 
 const packageRoot = fileURLToPath(new URL('.', import.meta.url))
@@ -44,6 +48,8 @@ const installSessionId = randomUUID()
 const mediaToken = randomUUID()
 const suiteToken = randomBytes(32).toString('hex')
 const suiteNonce = randomBytes(16).toString('hex')
+const engine550cToken = randomBytes(32).toString('hex')
+const engine550cNonce = randomBytes(16).toString('hex')
 
 const VOLATILE_REF = Symbol.for('cosmokit.volatile.write')
 const isLive = (value) => typeof value === 'object' && value !== null && VOLATILE_REF in value
@@ -96,34 +102,6 @@ async function readFirstJson(files, log) {
   return null
 }
 
-async function scanPool(dir) {
-  let names
-  try {
-    names = await fsp.readdir(dir)
-  } catch {
-    return []
-  }
-  const out = []
-  for (const name of names) {
-    if (name.startsWith('.')) continue
-    const mime = mimeOf(name)
-    if (mime === 'application/octet-stream') continue
-    // SVG is a document that can carry script; it does not belong in a
-    // same-origin boot pool. Raster images and video only.
-    if (name.toLowerCase().endsWith('.svg')) continue
-    const path = join(dir, name)
-    try {
-      const st = await fsp.stat(path)
-      if (!st.isFile() || st.size > 512 * 1024 * 1024) continue
-      out.push({ name, path, size: st.size })
-    } catch {
-      /* a file that vanished between readdir and stat is not an error */
-    }
-  }
-  out.sort((a, b) => a.name.localeCompare(b.name))
-  return out
-}
-
 function publicEntry(entry) {
   return { id: entry.id, name: entry.name, mime: entry.mime, kind: entry.kind, size: entry.size }
 }
@@ -132,6 +110,11 @@ export async function apply(ctx, config) {
   const options = materialize(config) || {}
   const home = process.env.DSH_HOME || join(homedir(), '.dsh')
   const suiteBase = `${ROUTE_BASE}/suite/${suiteToken}`
+  const engine550cRoot = join(packageRoot, '..', 'assets', '550c-upstream')
+  const engine550cBase = `${ROUTE_BASE}/550c/${engine550cToken}`
+  const engine550c = build550cPlan({ base: engine550cBase, nonce: engine550cNonce })
+  const upstream550cVersion = JSON.parse(readFileSync(join(engine550cRoot, 'package.json'), 'utf8')).version
+  const upstream550cCommit = 'df7d202f62088897f476961ef87f408fb525b1ac'
   const suitePkg = findSuitePackage()
   let splashSource = ''
   let splashCss = ''
@@ -149,6 +132,7 @@ export async function apply(ctx, config) {
   const mediaRoot = readField(options, 'mediaDir') || join(home, 'boot-nexus', 'media')
   const clipsDir = join(mediaRoot, 'clips')
   const saversDir = join(mediaRoot, 'savers')
+  const musicDir = join(home, 'startup-music')
   const diagFile = join(home, 'dsh-boot-nexus-diag.log')
   let runtime
   try {
@@ -181,8 +165,17 @@ export async function apply(ctx, config) {
     throw new Error('dsh-boot-nexus: lib/runtime.js is missing the runtime; run `npm run build`')
   }
 
-  await fsp.mkdir(clipsDir, { recursive: true })
-  await fsp.mkdir(saversDir, { recursive: true })
+  await ensureMediaDirectory(clipsDir, { create: true })
+  await ensureMediaDirectory(saversDir, { create: true })
+  let musicAvailable = false
+  let musicWarning = ''
+  try {
+    await fsp.mkdir(musicDir, { recursive: true })
+    musicAvailable = true
+  } catch (error) {
+    musicWarning = `550C 音乐目录准备失败：${musicDir} (${error && error.message ? error.message : error})`
+    diag(musicWarning)
+  }
   /**
    * A fresh install has no media anywhere on disk, and an empty pool means no
    * intro and no screensaver at all. The package ships a small default set
@@ -194,18 +187,9 @@ export async function apply(ctx, config) {
     log: (line) => diag(line),
   })
 
-  let state
-  let configWarnings = []
-  const loaded = await readConfigFile(configFile)
-  if (loaded.exists) {
-    state = loaded.config
-    configWarnings = loaded.warnings
-    if (loaded.corrupt) {
-      await writeConfigFileAtomic(configFile, state)
-      diag('config: corrupt file backed up and defaults restored')
-    }
-    diag(`config: loaded ${configFile}`)
-  } else {
+  const repository = await createConfigRepository({
+    file: configFile,
+    migrate: async () => {
     const suite = await readJsonFile(join(home, 'dsh-startup.json'), diag)
     const wallpaper = await readJsonFile(join(home, 'chat-wallpaper.json'), diag)
     const animation = await readFirstJson([
@@ -224,27 +208,21 @@ export async function apply(ctx, config) {
         wallpaper: wallpaper?.mtimeMs,
       },
     })
-    state = migrated.config
-    configWarnings = migrated.warnings
-    await writeConfigFileAtomic(configFile, state)
-    diag(`config: migrated suite=${!!suite} animation=${!!animation} wallpaper=${!!wallpaper}`)
-    for (const warning of configWarnings) diag(`config warning: ${warning}`)
-  }
+      return migrated
+    },
+  })
+  for (const warning of repository.warnings) diag('config warning: ' + warning)
 
-  const mediaPlan = { clips: [], savers: [] }
-  async function refreshMedia() {
-    const clips = await scanPool(clipsDir)
-    const savers = await scanPool(saversDir)
-    const next = buildMediaPlan({ clips, savers })
-    mediaPlan.clips = next.clips
-    mediaPlan.savers = next.savers
-    diag(`media: ${mediaPlan.clips.length} clips, ${mediaPlan.savers.length} savers under ${mediaRoot}`)
-  }
-  await refreshMedia()
+  const assetRepository = await createAssetRepository({
+    root: mediaRoot,
+    urlFor: (id) => ROUTE_BASE + '/media/' + encodeURIComponent(id) + '?t=' + encodeURIComponent(mediaToken),
+  })
+  const mediaPlan = assetRepository.plan
+  diag(`media: ${mediaPlan.clips.length} clips, ${mediaPlan.savers.length} savers`)
 
-  function buildCurrentSuite() {
+  function buildCurrentSuite(input = repository.config) {
     if (!suitePkg.ok || !splashSource) return { ok: false, reason: suitePkg.reason || 'suite-runtime-missing' }
-    const current = normalize(state)
+    const current = normalize(input)
     return buildSuitePlan({
       home,
       suiteRoot: suitePkg.root,
@@ -260,25 +238,39 @@ export async function apply(ctx, config) {
     })
   }
 
-  function getPlan() {
-    const current = normalize(state)
+  const ephemeralSuites = new Map()
+  function prunePreviews() {
+    for (const [base, item] of ephemeralSuites) if (item.expires <= Date.now()) ephemeralSuites.delete(base)
+    while (ephemeralSuites.size >= 8) ephemeralSuites.delete(ephemeralSuites.keys().next().value)
+  }
+  ctx.effect(() => () => ephemeralSuites.clear())
+
+  function getPlan(input = repository.config, { ephemeral = false } = {}) {
+    const current = normalize(input)
     const plan = toRuntimePlan(current, {
       version: PLUGIN_VERSION,
       media: mediaPlan,
       sessionId: installSessionId,
     })
+    if (ephemeral) plan.ephemeral = true
     plan.base = ROUTE_BASE
     plan.mediaToken = mediaToken
     plan.media.clips = mediaPlan.clips.map(publicEntry)
     plan.media.savers = mediaPlan.savers.map(publicEntry)
     plan.media.ids = mediaIds(mediaPlan)
 
-    let choice = current.boot.choice
-    if (choice === 'random') choice = randomInt(2) === 0 ? 'clip' : 'suite'
+    let choice = resolveBootChoice(current.boot.choice)
+    const playback550c = { ...engine550c, audioMix: plan.audioMix || resolveAudioMix(current.audio) }
+    plan.engine550c = playback550c
     let suite = null
     let choiceFallback = null
     if (choice === 'suite') {
-      const built = buildCurrentSuite()
+      const built = buildCurrentSuite(current)
+      if (built.ok && ephemeral) {
+        prunePreviews()
+        built.base = suiteBase + '/preview/' + randomBytes(16).toString('hex')
+        ephemeralSuites.set(built.base, { plan: built, expires: Date.now() + 300000 })
+      }
       if (built.ok) {
         suite = {
           base: built.base,
@@ -292,7 +284,7 @@ export async function apply(ctx, config) {
       } else {
         choice = 'clip'
         choiceFallback = built.reason || 'suite-unavailable'
-        diag(`suite: fallback to clip (${choiceFallback})`)
+        if (!ephemeral) diag(`suite: fallback to clip (${choiceFallback})`)
       }
     }
     plan.choice = choice
@@ -300,13 +292,14 @@ export async function apply(ctx, config) {
     /* A suite choice owns its own two acts. It must never hand over to the
        animation pool: that produced a third, unrelated video after suite's
        act2. If the frame fails, fail open to the desktop instead. */
-    plan.acts = buildBootActs(choice, suite)
+    plan.acts = buildBootActs(choice, suite, playback550c)
     if (choice === 'suite') plan.boot.maxMs = Math.max(plan.boot.maxMs, 180000)
+    if (choice === '550c') plan.boot.maxMs = Math.max(plan.boot.maxMs, engine550c.timeoutMs + 1000)
     return plan
   }
 
   function getConfigPayload() {
-    const current = normalize(state)
+    const current = repository.config
     let suiteConfig = {}
     try {
       suiteConfig = effectiveSuiteConfig({ home, config: current })
@@ -315,15 +308,21 @@ export async function apply(ctx, config) {
     }
     return {
       config: current,
-      warnings: configWarnings,
+      warnings: musicWarning ? repository.warnings.concat(musicWarning) : repository.warnings,
+      recovery: repository.recovery,
+      schema: CONFIG_SCHEMA,
+      defaults: DEFAULTS,
+      capabilities: { draftPreview: true, configImportExport: true, configDigest: true, mediaImport: true },
       media: mediaIds(mediaPlan),
       suiteTemplates: listSuiteTemplates({ home, suiteRoot: suitePkg.ok ? suitePkg.root : null }),
       suiteConfig,
+      engine550c: { ...engine550c, upstreamVersion: upstream550cVersion, upstreamCommit: upstream550cCommit },
       paths: {
         home,
         media: mediaRoot,
         clips: join(mediaRoot, 'clips'),
         savers: join(mediaRoot, 'savers'),
+        ...(musicAvailable ? { music: musicDir } : {}),
         config: configFile,
         suite: suitePkg.ok ? suitePkg.root : '',
       },
@@ -332,25 +331,20 @@ export async function apply(ctx, config) {
     }
   }
 
-  async function persist(input) {
-    const raw = input && typeof input === 'object' && input.config ? input.config : input
-    const next = normalize(raw)
-    const current = normalize(state)
-    if (configDigest(next) === configDigest(current)) {
-      return { ok: true, unchanged: true, config: current, media: mediaIds(mediaPlan) }
-    }
-    const saved = await writeConfigFileAtomic(configFile, next)
-    state = next
-    configWarnings = []
-    diag(`config: saved ${saved.file} digest=${saved.digest}`)
-    return { ok: true, config: normalize(state), media: mediaIds(mediaPlan), digest: saved.digest }
+  async function saveConfig(input) {
+    const result = await repository.save(input)
+    return { ...result, media: mediaIds(mediaPlan) }
   }
 
-  let writeChain = Promise.resolve()
-  function saveConfig(input) {
-    const run = writeChain.catch(() => {}).then(() => persist(input))
-    writeChain = run.catch(() => {})
-    return run
+  function getPreview(body) {
+    const raw = body && typeof body === 'object' && Object.prototype.hasOwnProperty.call(body, 'config') ? body.config : body
+    const issues = validateConfig(raw)
+    if (body?.engine !== undefined && !['clip', 'suite', '550c', 'random', 'random-all'].includes(body.engine)) issues.push({ path: 'engine', message: 'unknown preview engine' })
+    if (body?.engineSettings !== undefined) issues.push({ path: 'engineSettings', message: 'browser identity settings stay in browser memory' })
+    if (issues.length) throw Object.assign(new Error('preview validation failed'), { status: 422, code: 'CONFIG_INVALID', issues })
+    const draft = normalize(raw)
+    if (body?.engine) draft.boot.choice = body.engine
+    return getPlan(draft, { ephemeral: true })
   }
 
   const trust = createTrustFence(ctx.connection, { enabled: true })
@@ -362,27 +356,42 @@ export async function apply(ctx, config) {
     trust,
     mediaToken,
     iconPng,
-    getConfig: async () => {
-      await refreshMedia()
-      return getConfigPayload()
-    },
+    getConfig: getConfigPayload,
+    assetRepository,
     saveConfig,
+    getPreview,
     appendDiag: (payload) => diag(`client ${JSON.stringify(payload)}`),
   })
   const suiteRoutes = suitePkg.ok && splashSource
     ? createSuiteRoutes({
         base: suiteBase,
-        getPlan: buildCurrentSuite,
+        getPlan: (req) => {
+          let pathname
+          try { pathname = new URL(req?.url || '', 'http://localhost').pathname } catch { return null }
+          if (pathname.startsWith(suiteBase + '/preview/')) {
+            const key = pathname.split('/').slice(0, suiteBase.split('/').length + 2).join('/')
+            const item = ephemeralSuites.get(key)
+            if (!item || item.expires <= Date.now()) { ephemeralSuites.delete(key); return null }
+            return item.plan
+          }
+          return buildCurrentSuite()
+        },
         suiteRoot: suitePkg.root,
         splashSource,
         splashCss,
         home,
       })
     : []
-  const allRoutes = routes.concat(suiteRoutes)
+  const engine550cRoutes = create550cRoutes({
+    base: engine550cBase, nonce: engine550cNonce, trust, root: engine550cRoot,
+    enginePath: join(packageRoot, '..', 'lib', '550c-engine.js'),
+    version: PLUGIN_VERSION, upstreamVersion: upstream550cVersion, upstreamCommit: upstream550cCommit,
+    getAudioMix: () => resolveAudioMix(repository.config.audio),
+  })
+  const allRoutes = routes.concat(suiteRoutes, engine550cRoutes)
 
   function onIndexInject(table) {
-    if (!normalize(state).enabled) return { added: 0, skipped: 'disabled' }
+    if (!repository.config.enabled) return { added: 0, skipped: 'disabled' }
     try {
       const rows = buildRows({ plan: getPlan(), runtime, css: CRITICAL_CSS, version: PLUGIN_VERSION })
       const result = contribute(table, rows)

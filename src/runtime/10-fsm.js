@@ -95,6 +95,12 @@ function dbnCreateBootMachine(options) {
     if (state === 'disposed') return no('disposed')
 
     switch (type) {
+      case 'rest':
+        if (state !== 'idle') return no('rest-from-' + state)
+        clientReady = true
+        clipDone = true
+        return go('revealed', 'rest', at)
+
       case 'arm':
         if (state !== 'idle') return no('arm-from-' + state)
         armedAt = at
