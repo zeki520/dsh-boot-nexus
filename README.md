@@ -33,7 +33,7 @@ nexus 把三套引擎收进同一层：一个根节点、一个状态机、一�
 
 | 播放与编排 |
 |---|
-| <img src="docs/screenshots/settings-playback-090.png" width="430" alt="播放与编排"> |
+| <img src="docs/screenshots/settings-playback-090.png" width="860" alt="播放与编排"> |
 
 0.9 设置卡在桌面指针设备上按 13px 基准、44px 点击区排版；窄容器自动切单列，触控优先设备保留更大尺度。
 
