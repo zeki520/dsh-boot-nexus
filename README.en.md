@@ -8,7 +8,7 @@
 
 <sub>[中文](README.md) · [English](README.en.md)</sub>
 
-[![version](https://img.shields.io/badge/version-0.9.0--rc.3-7c8cff?style=flat-square)](package.json)
+[![version](https://img.shields.io/badge/version-0.9.1-7c8cff?style=flat-square)](package.json)
 [![license](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
 [![tests](https://img.shields.io/badge/tests-515%20local-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
 [![platform](https://img.shields.io/badge/DeepSeek%20Harness-plugin-8b5cf6?style=flat-square)](https://github.com/zeki520/dsh-boot-nexus)
@@ -53,7 +53,7 @@ dsh plugin --profile desktop add "file:$env:USERPROFILE\dsh-plugins\dsh-boot-nex
 
 Then **fully quit and reopen DSH**. The first run seeds media: the package ships 5 clips and 7 screensavers at source quality (720p–4K, about 197 MB) and copies them to `$DSH_HOME/boot-nexus/media`, so the first boot already has something to play.
 
-`0.9.0-rc.3` is an engineering candidate: native desktop acceptance (N01–N21), the three performance arms, a full profile and browser-domain backup, and dual rollback are not finished. Read [the rollback gate](docs/ROLLBACK.md) before switching your primary profile.
+`0.9.1` is the 0.9 line's release build, still labelled honestly: native desktop acceptance (N01–N21), the three performance arms, a full profile and browser-domain backup, and dual rollback are not finished. Read [the rollback gate](docs/ROLLBACK.md) before switching your primary profile.
 
 ## Features
 

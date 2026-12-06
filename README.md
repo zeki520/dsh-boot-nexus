@@ -8,7 +8,7 @@
 
 <sub>[中文](README.md) · [English](README.en.md)</sub>
 
-[![version](https://img.shields.io/badge/version-0.9.0--rc.3-7c8cff?style=flat-square)](package.json)
+[![version](https://img.shields.io/badge/version-0.9.1-7c8cff?style=flat-square)](package.json)
 [![license](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
 [![tests](https://img.shields.io/badge/tests-515%20local-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
 [![platform](https://img.shields.io/badge/DeepSeek%20Harness-plugin-8b5cf6?style=flat-square)](https://github.com/zeki520/dsh-boot-nexus)
@@ -53,7 +53,7 @@ dsh plugin --profile desktop add "file:$env:USERPROFILE\dsh-plugins\dsh-boot-nex
 
 装完**完整退出并重开 DSH**。首次运行自动播种素材：包内自带 5 段片头 + 7 段屏保（原画质 720p–4K，约 197 MB），复制到 `$DSH_HOME/boot-nexus/media`，装完第一次开机就有画面。
 
-`0.9.0-rc.3` 是工程候选：正式桌面原生验收（N01–N21）、同机三臂性能、完整 profile／浏览器备份与双轨回滚尚未跑完。切换正式 profile 前请先读 [回滚门禁](docs/ROLLBACK.md)。
+`0.9.1` 是 0.9 线的正式发布版，但仍是诚实标注的版本：正式桌面原生验收（N01–N21）、同机三臂性能、完整 profile／浏览器备份与双轨回滚尚未跑完。切换正式 profile 前请先读 [回滚门禁](docs/ROLLBACK.md)。
 
 ## 它能做什么
 
