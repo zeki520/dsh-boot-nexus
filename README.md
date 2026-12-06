@@ -29,7 +29,7 @@ DeepSeek Harness 每次启动都能在画面上演一段东西：视频片头、
 
 nexus 把三套引擎收进同一层：一个根节点、一个状态机、一个时钟、一份配置、一张设置卡。启动时按策略挑一个引擎播完，其余让位；检测到旧注入行时主动让位，不竞速。
 
-## 截图
+## 播放与编排
 
 <img src="docs/screenshots/settings-playback-090.png" width="910" alt="播放与编排">
 
