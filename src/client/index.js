@@ -920,7 +920,7 @@ window.__ModuleLoader__.load({
 .dbn-cfg .dbn-studio-asset-grid[data-asset-view="list"] .dbn-studio-asset { display:grid; grid-template-columns:160px minmax(0,1fr); }
 .dbn-cfg .dbn-studio-asset-grid[data-asset-view="list"] .dbn-studio-asset-switches { grid-column:2; }
 @container studio-form (max-width:479px) { .dbn-cfg .dbn-studio-asset-grid[data-asset-view="list"] .dbn-studio-asset { display:flex; } }
-@container studio (min-width:1024px) {
+@container studio (min-width:880px) {
  .dbn-cfg .dbn-studio-layout { grid-template-columns:176px minmax(0,1fr); }
  .dbn-cfg .dbn-studio-nav { flex-direction:column; flex-wrap:nowrap; align-items:stretch; }
 }
@@ -950,6 +950,54 @@ window.__ModuleLoader__.load({
  .dbn-cfg .dbn-studio-tab { flex:1 1 calc(50% - 4px); }
  .dbn-cfg .dbn-cfg-sub { padding:12px; }
  .dbn-cfg .dbn-studio-search { grid-template-columns:minmax(0,1fr); }
+}
+/* ---- desktop density: the studio block above sets a 14px / 44px touch scale;
+   on a pointer-fine desktop panel that reads oversized, so restore the original
+   13px card scale here. Hit targets keep their 44px height (test contract). ---- */
+@media (min-width: 720px) and (pointer: fine) {
+ .dbn-cfg { font-size:13px; line-height:1.45; }
+ .dbn-cfg .dbn-cfg-bar { padding:10px 14px; }
+ .dbn-cfg .dbn-cfg-body { padding:14px; }
+ .dbn-cfg .dbn-cfg-btn, .dbn-cfg .dbn-cfg-input, .dbn-cfg .dbn-cfg-select { font-size:13px; }
+ .dbn-cfg .dbn-cfg-btn { display:inline-flex; align-items:center; justify-content:center; height:44px; padding:0 12px; line-height:18px; }
+ .dbn-cfg .dbn-cfg-input, .dbn-cfg .dbn-cfg-select { height:44px; padding:0 12px; line-height:18px; }
+ .dbn-cfg .dbn-cfg-control, .dbn-cfg .dbn-cfg-label { font-size:13px; line-height:18px; }
+ .dbn-cfg .dbn-cfg-hint { font-size:11.5px; line-height:16px; }
+ .dbn-cfg .dbn-cfg-note { font-size:12.5px; line-height:18px; }
+ .dbn-cfg .dbn-cfg-sub { padding:12px 14px; margin-bottom:12px; }
+ .dbn-cfg .dbn-cfg-subtitle { font-size:13px; line-height:18px; margin-bottom:10px; }
+ .dbn-cfg .dbn-cfg-grid { column-gap:18px; row-gap:10px; }
+ .dbn-cfg .dbn-studio-layout { gap:14px; }
+ .dbn-cfg .dbn-studio-nav { padding:3px; gap:3px; }
+ .dbn-cfg .dbn-studio-tab { display:inline-flex; align-items:center; font-size:13px; line-height:18px; padding:0 10px; }
+ .dbn-cfg .dbn-studio-panel-head { gap:8px; margin:0 0 12px; }
+ .dbn-cfg .dbn-studio-panel-head h3 { font-size:15px; line-height:21px; }
+ .dbn-cfg .dbn-studio-intro { margin:0 0 14px; }
+ .dbn-cfg .dbn-studio-search { margin:8px 0; gap:8px; }
+ .dbn-cfg .dbn-studio-summary-grid { gap:10px; margin-bottom:12px; }
+ .dbn-cfg .dbn-studio-summary { min-height:96px; padding:12px; gap:4px; }
+ .dbn-cfg .dbn-studio-summary span { font-size:12px; }
+ .dbn-cfg .dbn-studio-summary strong { font-size:14px; line-height:20px; }
+ .dbn-cfg .dbn-studio-summary small { font-size:11.5px; }
+ .dbn-cfg .dbn-studio-states { padding:8px 12px; margin-bottom:14px; }
+ .dbn-cfg .dbn-studio-identity { padding:14px; margin-bottom:16px; }
+ .dbn-cfg .dbn-studio-identity figcaption { font-size:13px; padding-bottom:10px; gap:8px; }
+ .dbn-cfg .dbn-studio-identity-body { margin:14px 0; gap:12px; }
+ .dbn-cfg .dbn-studio-identity-text strong { font-size:15px; line-height:21px; }
+ .dbn-cfg .dbn-studio-identity-text dl { margin-top:8px; font-size:11.5px; }
+ .dbn-cfg .dbn-studio-badge { font-size:11px; padding:2px 7px; }
+ .dbn-cfg .dbn-studio-confirm, .dbn-cfg .dbn-studio-issues { padding:12px; margin:12px 0; }
+ .dbn-cfg .dbn-studio-confirm h3, .dbn-cfg .dbn-studio-issues h3 { margin-bottom:8px; font-size:13px; }
+ .dbn-cfg .dbn-studio-placeholder { font-size:20px; }
+ .dbn-cfg .dbn-studio-asset-info h5 { font-size:12.5px; line-height:17px; }
+ .dbn-cfg .dbn-studio-asset-info p, .dbn-cfg .dbn-studio-asset-info time { font-size:11.5px; line-height:16px; }
+ .dbn-cfg .dbn-studio-asset-switches label { font-size:11.5px; }
+ .dbn-cfg .dbn-studio-actions { gap:6px; margin:10px 0; }
+}
+/* field columns at rail width only; kept out of the media block so the narrow
+   studio-form stack (max-width:479px) still wins on a small panel. */
+@container studio (min-width:880px) {
+ .dbn-cfg .dbn-cfg-field { grid-template-columns:96px minmax(0,1fr); }
 }
 @media (prefers-reduced-motion:reduce) { .dbn-cfg * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 `
@@ -1410,23 +1458,28 @@ window.__ModuleLoader__.load({
         setStatus('saving')
         setError('')
         var editor = currentEditor()
-        var before = null
         var wrote = false
+        var receipt = null
+        var hostDecision = 'not-requested'
         var acceptedEngine = sent.engine
-        return Promise.resolve().then(function () {
+        return Promise.resolve().then(async function () {
           if (!life.current.mounted) throw new Error('配置页已关闭')
           if ((sent.engine || sent.config.boot.choice === '550c' || sent.config.boot.choice === 'random-all') && !editor) throw new Error('550C 配置尚未就绪，请重新读取后保存。')
           if (editor && sent.engine) {
             if (typeof editor.settings.validate === 'function') editor.settings.validate(sent.engine)
-            before = editor.settings.read()
-            acceptedEngine = editor.settings.write(sent.engine) || sent.engine
+            acceptedEngine = await editor.settings.write(sent.engine)
             wrote = true
+            receipt = acceptedEngine && acceptedEngine.receipt
+            if (!acceptedEngine || !acceptedEngine.bgm || !Array.isArray(acceptedEngine.tracks) || !receipt || !Number.isSafeInteger(receipt.revision) || !receipt.before || typeof receipt.before !== 'object') throw new Error('550C 写入结果缺少真实快照或提交凭据；本机状态待核对。')
           }
+          if (!life.current.mounted) throw new Error('配置页已关闭')
+          hostDecision = 'pending'
           return fetch(ROUTE + '/config', {
             method: 'POST', headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ config: sent.config, expectedDigest: expectedDigest }),
           })
         }).then(function (response) {
+          hostDecision = response.ok ? 'committed' : 'rejected'
           return response.json().then(function (body) {
             if (!response.ok) { var failure = new Error(response.status === 409 ? '配置已在其他窗口更新，草稿已保留。请重新读取后合并修改。' : ((body && body.error) || ('HTTP ' + response.status))); failure.issues = body && body.issues; throw failure }
             return body
@@ -1445,12 +1498,15 @@ window.__ModuleLoader__.load({
           var clean = sameDraft(nextConfig, accepted) && sameDraft(enginePreferences(nextEngine), enginePreferences(acceptedEngine))
           setStatus(clean ? 'saved' : 'idle')
           return body
-        }).catch(function (failure) {
+        }).catch(async function (failure) {
           var message = String(failure.message || failure)
-          if (wrote && editor.active()) {
-            try { editor.settings.write(before) }
-            catch (rollback) { message += '；550C 配置恢复失败：' + String(rollback.message || rollback) }
-          }
+          if (hostDecision === 'committed') message += '；主机已接受配置，本机配置也已提交；界面更新失败，请重新读取核对。'
+          else if (hostDecision === 'pending') message += '；主机保存结果未知，本机配置已提交；请重新读取核对。'
+          else if (failure.committed) message += '；本机配置已提交，结果快照读取失败；主机尚未提交，请重新读取核对；当前草稿已保留。'
+          else if (wrote && receipt && receipt.before && Number.isSafeInteger(receipt.revision) && editor.active()) {
+            try { await editor.settings.write(receipt.before, { expectedRevision: receipt.revision }) }
+            catch (rollback) { message += '；550C 配置恢复失败：' + String(rollback.message || rollback) + '；本机保存状态与当前草稿可能不同，请重新读取核对。' }
+          } else if (wrote || failure.unknown) message += '；本机写入结果待核对，请重新读取；当前草稿已保留。'
           if (life.current.mounted) { setStatus('error'); setError(message); if (Array.isArray(failure.issues)) setIssues(failure.issues) }
           return null
         }).finally(function () { life.current.saving = false })
@@ -1884,6 +1940,21 @@ window.__ModuleLoader__.load({
       function engineSelect(label, path, values, hint) { return field(label, h('select', { value: engineValue(path), onChange: engineInput(path) }, values.map(function (pair) { return h('option', { key: pair[0], value: pair[0] }, pair[1]) })), hint || '') }
       function actionButton(label, action) { return h('button', { key: label, type: 'button', className: 'dbn-cfg-btn', disabled: busy, onClick: function () { if (!busy) return action() } }, label) }
       function engineButtons(label, children) { return h('div', { key: label, 'data-zone': /目录|音乐试听/.test(label) ? 'assets' : /550C 预览/.test(label) ? 'playback' : 'identity', className: 'dbn-cfg-field' }, h('span', { className: 'dbn-cfg-label' }, label), h('div', { className: 'dbn-cfg-control', style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }, children)) }
+      function musicStorageView() {
+        var editor = currentEditor(), usage = null
+        try { if (editor && typeof editor.settings.musicStorage === 'function') usage = editor.settings.musicStorage() } catch (_) {}
+        var known = usage && !usage.unknownRaw && !usage.corrupt && Number.isFinite(usage.rawBytes) && Number.isFinite(usage.rawLimit)
+        var summary = known ? '已存留原始音频 ' + usage.rawBytes + ' / ' + usage.rawLimit + ' B；剩余可新增 ' + usage.remainingRawBytes + ' B。' : '原始音频容量未知；暂停新增音频，重新读取曲库后核对。'
+        if (usage && usage.overLimit) summary += '已超限，暂停新增音频；改名、播放偏好及移除仍可操作。'
+        if (usage && usage.corrupt) summary += '曲库状态损坏，暂停写入和清理。'
+        var physical = usage ? (usage.unknownRaw ? '已读存储文本（部分快照） UTF-8 ' : '曲库存储文本 UTF-8 ') + usage.physicalUtf8Bytes + ' B / UTF-16 ' + usage.physicalUtf16Bytes + ' B；浏览器配额未知，与原始音频预算分开计量。' : '浏览器配额未知。'
+        return h('div', { key: 'library-size', 'data-zone': 'assets', 'data-music-storage': 'true', className: 'dbn-cfg-note dbn-cfg-span' },
+          h('p', { role: usage && (usage.overLimit || usage.unknownRaw || usage.corrupt) ? 'alert' : 'status', 'aria-live': 'polite' }, summary),
+          h('p', null, physical),
+          h('p', null, '旧版曲目移除后保留原音频并继续占用容量；本插件导入的曲目完成清理后释放容量。容量按提交时的存储快照计量。'),
+          usage && usage.cleanupPending ? h('p', null, '待清理本插件音频 ' + usage.cleanupPending + ' 项；保留数据继续计入预算。', actionButton('重试曲库清理', function () { return engineAction(function (settings) { return settings.write({}) }, refreshTracks) })) : null)
+      }
+
       function receiveQr(value) { changeDraft(life.current.draft, Object.assign({}, life.current.engine, { qrText: value.text, qrPayload: value.payload })) }
 
       var dirty = !!baseline && (!sameDraft(draft, baseline.config) || !sameDraft(enginePreferences(engineDraft), enginePreferences(baseline.engine)))
@@ -2167,9 +2238,9 @@ section('片头', [
               engineSelect('550C 当前曲目', ['bgm', 'current'], [['', '无']].concat(engineDraft.tracks.map(function (track) { return [track.id, track.name] }))),
               field('550C 音乐目录', h('input', { type: 'text', value: typeof paths.music === 'string' ? paths.music : '', readOnly: true, ref: musicPathInput, placeholder: '重新加载插件以获取音乐目录', onFocus: function (event) { event.target.select() } }), '音乐文件可集中放在这里，然后从下方“导入 550C 音乐”选择；导入后存入本机曲库。'),
               engineButtons('目录操作', [h('button', { key: 'copy-music-path', type: 'button', className: 'dbn-cfg-btn', disabled: typeof paths.music !== 'string' || !paths.music, onClick: copyMusicPath }, '复制音乐路径'), h('span', { key: 'music-path-message', role: 'status', 'aria-live': 'polite' }, musicPathMessage)]),
-              field('导入 550C 音乐', h('input', { type: 'file', accept: 'audio/*', disabled: busy, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; if (file) return engineAction(function (settings) { return importMusicFile(settings, file) }, refreshTracks) } }), '导入、改名和移除立即生效；曲库总上限 3.6 MB。读取与解码共用 8 秒超时，切换分区或收起卡片会取消导入；失败保留原曲库。播放开关、选曲和音量通过顶部保存。'),
+              field('导入 550C 音乐', h('input', { type: 'file', accept: 'audio/*', disabled: busy, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; if (file) return engineAction(function (settings) { return importMusicFile(settings, file) }, refreshTracks) } }), '导入、改名和移除立即生效；原始音频预算 3774464 B，包含仍存留的旧版和待清理音频。读取、解码与等待写入共用 8 秒超时，切换分区或收起卡片会取消导入。播放开关、选曲和音量通过顶部保存。'),
               engineButtons('音乐试听', [actionButton('试听当前曲目', function () { return engineAction(function (settings) { return settings.previewMusic(life.current.engine.bgm.current, draftAudioMix(life.current.draft.audio)) }) }), actionButton('停止试听', function () { return engineAction(function (settings) { return settings.stopMusic() }) })]),
-              h('p', { key: 'library-size', 'data-zone': 'assets', className: 'dbn-cfg-note dbn-cfg-span' }, '曲库已用 ' + (engineDraft.tracks.reduce(function (sum, track) { return sum + (Number(track.bytes) || 0) }, 0) / 1024 / 1024).toFixed(2) + ' / 3.6 MB'),
+              musicStorageView(),
               engineDraft.tracks.map(function (track, index) {
                 var label = '曲目 ' + (index + 1)
                 var inputId = nextId('track', track.id)

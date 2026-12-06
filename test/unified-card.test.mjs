@@ -10,14 +10,15 @@ import { createFakeDom } from './helpers/fake-dom.mjs'
 const source = await readFile(new URL('../src/client/index.js', import.meta.url), 'utf8')
 const copy = value => JSON.parse(JSON.stringify(value))
 async function flush() { for (let i = 0; i < 50; i++) await Promise.resolve() }
-function cardFixture({ failPost = false, deferPost = null, musicPath = 'C:\\Fixture\\startup-music', tracks = [], config = copy(DEFAULTS), schema = { fields: { 'boot.holdMs': { type: 'number', min: 0, max: 120000, section: 'playback' } } }, postStatus = 500, recovery = {}, library = null, capabilities = library ? { mediaImport: true } : {}, assetError = '' } = {}) {
+function cardFixture({ failPost = false, deferPost = null, musicPath = 'C:\\Fixture\\startup-music', tracks = [], config = copy(DEFAULTS), schema = { fields: { 'boot.holdMs': { type: 'number', min: 0, max: 120000, section: 'playback' } } }, postStatus = 500, recovery = {}, library = null, capabilities = library ? { mediaImport: true } : {}, assetError = '', jsonFailure = false, postBodyFailure = false, failTransport = false } = {}) {
   const env = createFakeDom(), entries = [], effects = [], requests = [], writes = []
   env.doc.head = env.doc.createElement('head')
   env.doc.documentElement.appendChild(env.doc.head)
   env.win.location.href = 'http://fixture/'
   env.win.dispatchEvent = event => { for (const listener of env.win._listeners.get(event.type) || []) listener(event); return true }
   let prefs = { mode: 'full', scheme: 'amber', login: 'off', voice: 'male', autoplay: 'on', speed: 'normal', user: 'Original', photo: '', qrText: '', qrPayload: '', card: { en: '', post: '', level: '', issuer: '', valid: '', scope: '', bio: '' }, bgm: { enabled: false, volume: 0.6, fade: 1500, current: '' }, tracks: copy(tracks) }
-  const editorSettings = { defaults: () => ({ ...copy(prefs), user: 'Default user', bgm: { enabled: false, volume: 0.6, fade: 1500, current: '' } }), validate: value => copy(value), read: () => copy(prefs), write(value) { writes.push(copy(value)); prefs = copy(value); return copy(prefs) }, stopMusic() { return true }, makeQr: async text => ({ text, payload: '21:fixture' }) }
+  let revision = 0
+  const editorSettings = { defaults: () => ({ ...copy(prefs), user: 'Default user', bgm: { enabled: false, volume: 0.6, fade: 1500, current: '' } }), validate: value => copy(value), read: () => copy(prefs), write(value, options = {}) { if (options.expectedRevision !== undefined && options.expectedRevision !== revision) throw new Error('revision conflict'); const before = copy(prefs); writes.push(copy(value)); prefs = copy(value); const result = copy(prefs); Object.defineProperty(result, 'receipt', { value: { revision: ++revision, before }, enumerable: false }); return result }, stopMusic() { return true }, makeQr: async text => ({ text, payload: '21:fixture' }) }
   const states = [], refs = [], effectDeps = [], mountedCleanups = [], pendingEffects = []
   let cursor = 0
   const React = {
@@ -34,7 +35,8 @@ function cardFixture({ failPost = false, deferPost = null, musicPath = 'C:\\Fixt
     if (url.startsWith('/dsh-boot-nexus/assets/import?')) return { ok: !assetError, status: assetError ? 422 : 201, json: async () => assetError ? { error: assetError } : { ok: true, duplicate: false, asset: { id: 'new-asset' }, library: copy(library) } }
     const post = opts.method === 'POST'
     if (post && deferPost) await deferPost
-    return { ok: !(post && failPost), status: post && failPost ? postStatus : 200, json: async () => post && failPost ? { error: 'disk write failed' } : post ? { ...body, config: JSON.parse(opts.body).config } : copy(body) }
+    if (post && url === '/dsh-boot-nexus/config' && failTransport) throw new Error('connection lost after send')
+    return { ok: !(post && failPost), status: post && failPost ? postStatus : 200, json: async () => { if (post && jsonFailure) throw new Error('response JSON failed'); const result = post && failPost ? { error: 'disk write failed' } : post ? { ...body, config: JSON.parse(opts.body).config } : copy(body); if (post && postBodyFailure) Object.defineProperty(result, 'config', { get() { throw new Error('UI body getter failed') } }); return result } }
   }
   env.win.fetch = fetch
   let factory
@@ -59,6 +61,84 @@ function text(tree) { if (tree?.type === 'style') return ''; if (typeof tree ===
 function control(tree, label) { const all = nodes(tree); const l = all.find(n => n.type === 'label' && text(n) === label); assert.ok(l, 'missing control: ' + label); return all.find(n => n.props.id === l.props.htmlFor) }
 function button(tree, label) { const result = nodes(tree).find(n => n.type === 'button' && text(n) === label); assert.ok(result, 'missing button: ' + label); return result }
 async function loaded(env) { env.render(); await flush(); return env.render() }
+
+
+
+test('async save waits for the true writer result before host POST and coalesces rapid saves', async () => {
+  const env = cardFixture(); let resolveWrite; const original = env.settings.write; let calls = 0
+  try {
+    let tree = await loaded(env); control(tree, 'UEG 用户名').props.onChange({ target: { value: 'Awaited user' } }); tree = env.render()
+    env.settings.write = value => { calls++; return new Promise(resolve => { resolveWrite = () => resolve(original(value)) }) }
+    const submit = button(tree, '保存').props.onClick; const pending = submit(); await flush(); await submit(); await flush()
+    assert.equal(calls, 1); assert.equal(env.requests.filter(r => r.url === '/dsh-boot-nexus/config' && r.opts?.method === 'POST').length, 0)
+    assert.doesNotMatch(text(env.render()), /已保存/); resolveWrite(); await pending
+    assert.equal(env.prefs().user, 'Awaited user'); assert.equal(env.requests.filter(r => r.url === '/dsh-boot-nexus/config' && r.opts?.method === 'POST').length, 1)
+    assert.match(text(env.render()), /已保存/)
+  } finally { env.dispose() }
+})
+
+for (const failure of ['write rejected', 'write timeout']) test('async save retains the draft and skips host on ' + failure, async () => {
+  const env = cardFixture()
+  try {
+    let tree = await loaded(env); control(tree, 'UEG 用户名').props.onChange({ target: { value: 'Keep draft' } }); tree = env.render()
+    env.settings.write = async () => { throw new Error(failure) }
+    await button(tree, '保存').props.onClick(); await flush()
+    assert.equal(env.prefs().user, 'Original'); assert.equal(control(env.render(), 'UEG 用户名').props.value, 'Keep draft')
+    assert.equal(env.requests.filter(r => r.url === '/dsh-boot-nexus/config' && r.opts?.method === 'POST').length, 0)
+    assert.match(text(env.render()), new RegExp(failure)); assert.doesNotMatch(text(env.render()), /已保存/)
+  } finally { env.dispose() }
+})
+
+test('async host failure waits for rollback and reports its rejected Promise before releasing save', async () => {
+  const env = cardFixture({ failPost: true }); let rejectRollback; const original = env.settings.write; let calls = 0
+  try {
+    let tree = await loaded(env); control(tree, 'UEG 用户名').props.onChange({ target: { value: 'Keep failed draft' } }); tree = env.render()
+    env.settings.write = value => ++calls === 1 ? Promise.resolve(original(value)) : new Promise((resolve, reject) => { rejectRollback = reject })
+    let done = false; const pending = button(tree, '保存').props.onClick().then(value => { done = true; return value }); await flush()
+    assert.equal(calls, 2); assert.equal(done, false, 'a pending rollback remains part of the save operation')
+    rejectRollback(new Error('rollback promise failed')); await pending; await flush()
+    assert.match(text(env.render()), /disk write failed/); assert.match(text(env.render()), /rollback promise failed/)
+    assert.equal(control(env.render(), 'UEG 用户名').props.value, 'Keep failed draft'); assert.doesNotMatch(text(env.render()), /已保存/)
+  } finally { env.dispose() }
+})
+
+
+
+for (const mode of ['jsonFailure', 'postBodyFailure']) test('async host success never compensates after ' + mode, async () => {
+  const env = cardFixture({ [mode]: true })
+  try { let tree = await loaded(env); control(tree, 'UEG 用户名').props.onChange({ target: { value: 'Committed before UI failed' } }); await button(env.render(), '保存').props.onClick()
+    assert.equal(env.writes.length, 1); assert.equal(env.prefs().user, 'Committed before UI failed'); assert.match(text(env.render()), /主机已接受配置/)
+  } finally { env.dispose() }
+})
+
+test('async host transport uncertainty preserves the known native commit and reports an unknown host result', async () => {
+  const env = cardFixture({ failTransport: true })
+  try { let tree = await loaded(env); control(tree, 'UEG 用户名').props.onChange({ target: { value: 'Native accepted' } }); await button(env.render(), '保存').props.onClick()
+    assert.equal(env.writes.length, 1); assert.equal(env.prefs().user, 'Native accepted'); assert.match(text(env.render()), /主机保存结果未知/)
+  } finally { env.dispose() }
+})
+
+for (const mode of ['snapshot-missing', 'write-unknown', 'committed-snapshot-unreadable']) test('async native ' + mode + ' preserves the draft and exposes partial state without a blind rollback', async () => {
+  const env = cardFixture(), original = env.settings.write
+  try { let tree = await loaded(env); control(tree, 'UEG 用户名').props.onChange({ target: { value: 'Result needs checking' } })
+    env.settings.write = async value => { original(value); if (mode === 'write-unknown') throw Object.assign(new Error('readback unknown'), { unknown: true }); if (mode === 'committed-snapshot-unreadable') throw Object.assign(new Error('snapshot read failed'), { unknown: true, committed: true }) }
+    await button(env.render(), '保存').props.onClick(); assert.equal(env.writes.length, 1); assert.equal(env.prefs().user, 'Result needs checking'); assert.equal(control(env.render(), 'UEG 用户名').props.value, 'Result needs checking'); assert.match(text(env.render()), /核对/)
+    if (mode === 'committed-snapshot-unreadable') { assert.match(text(env.render()), /本机配置已提交/); assert.match(text(env.render()), /主机尚未提交/) }
+    assert.equal(env.requests.filter(r => r.url === '/dsh-boot-nexus/config' && r.opts?.method === 'POST').length, 0)
+  } finally { env.dispose() }
+})
+
+test('music UI reports retained raw, unknown quota, legacy restriction and explicit cleanup retry', async () => {
+  const env = cardFixture(), usage = { rawBytes: 3774480, rawLimit: 3774464, remainingRawBytes: 0, overLimit: true, unknownRaw: false, corrupt: false, cleanupPending: 1, physicalUtf8Bytes: 5033000, physicalUtf16Bytes: 10066000, quotaBytes: null }
+  env.settings.musicStorage = () => copy(usage)
+  let cleanup = 0; env.settings.write = async value => { assert.deepEqual(copy(value), {}); cleanup++; usage.cleanupPending = 0; return env.settings.read() }
+  try { let tree = await loaded(env), summary = nodes(tree).find(n => n.props['data-music-storage'])
+    assert.ok(summary); assert.match(text(summary), /3774480/); assert.match(text(summary), /3774464/); assert.match(text(summary), /超限/); assert.match(text(summary), /UTF-8/); assert.match(text(summary), /UTF-16/); assert.match(text(summary), /配额未知/); assert.match(text(summary), /旧版/)
+    await button(tree, '重试曲库清理').props.onClick(); assert.equal(cleanup, 1); assert.equal(nodes(env.render()).some(n => n.type === 'button' && text(n) === '重试曲库清理'), false)
+    usage.unknownRaw = true; tree = env.render(); summary = nodes(tree).find(n => n.props['data-music-storage']); assert.match(text(summary), /容量未知/); assert.match(text(summary), /部分快照/)
+    assert.equal(env.requests.filter(r => r.url === '/dsh-boot-nexus/config' && r.opts?.method === 'POST').length, 0)
+  } finally { env.dispose() }
+})
 
 test('one Nexus card renders video, suite, 550C, UEG, and asset controls in its original field style', async () => {
   const env = cardFixture()

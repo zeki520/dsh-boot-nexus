@@ -1,6 +1,7 @@
 # Dependencies and build output never belong in the repo.
 node_modules/
 *.tgz
+.dsh-ops/
 
 # Local scratch: probe dumps, offline render harnesses, screenshots, backups.
 .tmp*/

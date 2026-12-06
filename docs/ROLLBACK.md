@@ -1,6 +1,6 @@
 # Nexus Studio 0.8.2基线与候选升级回滚runbook
 
-更新：2026-12-05。状态：未来执行方案；本轮文档任务未安装、未启动/停止正式实例、未恢复用户文件。当前文件备份已记录，完整浏览器用户态备份和实际回滚演练仍open；不宣称已具备完整一键回滚。
+更新：2026-12-06。状态：未来执行方案；本轮文档维护未执行安装、未启动/停止正式实例、未恢复用户文件。主会话回传RC2 fresh npm test exit 0（515 tests＝514 pass／0 fail／1 skip，36508.3541 ms）；engine 327059 B／13 parts／86 verifiedFiles；runtime 87401 B（软预算65536 B warning、硬预算98304 B内）。首个RC2 tarball为文档修改前的历史尝试：271696932 B，SHA-256 a959b994154a54989274b760f7f108ee792ec0f38704cf5b53a1712a1b24355c，npm shasum 3d36e606ca192325b028ed11be1121bbe5dabb87；package test 6/6、隔离CLI更新及verify:installed exit 0，均限synthetic Cordis context。文档修改后最终重打包与复验待做；RC2真实Loader/native/GUI、性能、完整profile与浏览器备份、实际双轨回滚仍open/not-run，不宣称一键回滚已验收。
 
 ## 1. 固定身份与备份现状
 
@@ -25,7 +25,7 @@
 1. 备份manifest应记录每源/目的绝对路径、bytes、SHA、时间、有效DSH_HOME/profile/configFile/mediaDir、包/host/Node版本与链接解析；目录revision不能代替逐文件可追溯清单。
 2. 补齐实际覆盖路径、自定义模板、浏览器原前缀键，以及其他插件当前实体/解析依赖快照。浏览器音频/身份/QR只留本地，认证token和无关storage不采集不回显。
 3. 停止目标实例写者后做一致快照；恢复前核对目标profile/home及活动PID。正式desktop不作为隔离演练目标，所有OPS copy/move/remove先校验解析后的绝对路径。
-4. 锁候选tarball/SHA；0.9.0-rc.1不是稳定0.9.0。核心native/数据/回滚门禁未过，保持正式安装082。
+4. 锁定文档冻结后新生成的RC2候选tarball并由包外receipt记录最终SHA；首次tarball仅是历史尝试（见[测试矩阵第11节](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/TEST_MATRIX.md>)）。当前0.9.0-rc.2仍是工程候选，不是稳定0.9.0；首次package/install验证限synthetic Cordis，不代表真实Loader，核心native/数据/回滚门禁未过，保持正式安装082。
 
 ## 3. 隔离profile准备与最小升级演练
 
@@ -36,7 +36,7 @@ ISOLATED_HOME = C:/Users/97292/dsh-plugins/nexus-090-baseline-20261205-2133/rehe
 ISOLATED_PROFILE = ISOLATED_HOME/profiles/nexus-090-rehearsal
 ISOLATED_CONFIG = ISOLATED_HOME/dsh-boot-nexus.json
 ISOLATED_MEDIA = ISOLATED_HOME/boot-nexus/media
-CANDIDATE_TGZ = 待主会话生成并锁定SHA的0.9.0-rc.1本地包
+CANDIDATE_TGZ = 文档冻结后重新打包的0.9.0-rc.2本地包（最终SHA记录于包外RC2 receipt）
 ```
 
 通过OPS将profile-package→package.json、profile-lock→pnpm-lock.yaml、两Cordis层按原文件名复制到隔离profile；将082config/media/marker/music/templates复制到隔离home，并修正克隆配置中的真实路径。只连隔离数据，检查其他插件的绝对路径/副作用；需要完整Desktop shell来验native，服务组合脚本不替代。保留被测其他插件组合，禁用外部消息/自动任务等副作用时必须三臂一致并记录差异。

@@ -11,7 +11,7 @@ const sources = Object.fromEntries(PARTS.map(path => [path, read('assets/550c-up
 const prefix = 'dsh-550c-boot:'
 function environment(seed = {}, fail) {
   const data = new Map(Object.entries(seed)); const writes = []; const nodes = []
-  const storage = { getItem: key => data.get(key) ?? null,
+  const storage = { get length() { return data.size }, key: index => [...data.keys()][index] ?? null, getItem: key => data.get(key) ?? null,
     setItem(key, value) { if (fail?.(key, value)) throw new Error('quota fixture'); data.set(key, String(value)); writes.push([key, String(value)]) },
     removeItem(key) { data.delete(key); writes.push([key, null]) } }
   const node = tag => { const listeners = {}; const item = { tagName: tag.toUpperCase(), children: [], style: {}, dataset: {},
@@ -22,7 +22,9 @@ function environment(seed = {}, fail) {
   }; nodes.push(item); return item }
   const document = { documentElement: { dataset: {} }, createElement: node, getElementById: () => null }
   document.head = node('head'); document.body = node('body')
-  const window = { document, location: { origin: 'http://local.test' }, setTimeout, clearTimeout, setInterval, clearInterval,
+  const queues = new Map()
+  const locks = { request(name, options, work) { const previous = queues.get(name) || Promise.resolve(); const next = previous.catch(() => {}).then(() => { if (options.signal?.aborted) throw Object.assign(new Error('lock aborted'), { name: 'AbortError' }); return work({ name }) }); queues.set(name, next.catch(() => {})); return next } }
+  const window = { document, navigator: { locks }, location: { origin: 'http://local.test' }, setTimeout, clearTimeout, setInterval, clearInterval,
     addEventListener() {}, removeEventListener() {}, btoa: text => Buffer.from(text, 'binary').toString('base64'), atob: text => Buffer.from(text, 'base64').toString('binary') }
   Object.defineProperty(window, 'localStorage', { get() { throw new Error('wrong storage realm') } })
   const context = { window, document, console: { error() {} }, URL, URLSearchParams, Blob, Uint8Array, setTimeout, clearTimeout, setInterval, clearInterval }
@@ -47,7 +49,7 @@ test('defaults are pure original preferences with the existing music library ret
   env.api.dispose()
 })
 
-test('validate returns the same normalized snapshot as save without mutating any storage', () => {
+test('validate returns the same normalized snapshot as save without mutating any storage', async () => {
   const env = environment({ unrelated: 'keep', [prefix + 'login-user']: 'saved' })
   const input = { mode: 'full', scheme: 'cyan', card: { en: 'DRAFT' }, bgm: { enabled: true, volume: 9, fade: 2.5 } }
   const value = plain(env.settings.validate(input))
@@ -56,7 +58,7 @@ test('validate returns the same normalized snapshot as save without mutating any
   assert.throws(() => env.settings.validate({ mode: 'full', login: 'ueg' }), /互斥|exclusive/i)
   assert.throws(() => env.settings.validate({ bgm: { current: 'unknown' } }), /track/i)
   assert.deepEqual(env.writes, [])
-  assert.deepEqual(plain(env.settings.write(input)), value)
+  assert.deepEqual(plain(await env.settings.write(input)), value)
   env.api.dispose()
 })
 
@@ -71,33 +73,33 @@ test('settings bridge reads original defaults without mounting or writing', () =
   env.api.dispose()
 })
 
-test('settings write normalizes numeric preferences and preserves unrelated and omitted keys', () => {
+test('settings write normalizes numeric preferences and preserves unrelated and omitted keys', async () => {
   const env = environment({ unrelated: 'keep', [prefix + 'login-user']: 'old', [prefix + 'splash-ms:full']: '17000' })
-  const value = env.settings.write({ mode: 'full', scheme: 'cyan', card: { en: 'USER' }, bgm: { volume: 9, fade: 2.5, enabled: true } })
+  const value = await env.settings.write({ mode: 'full', scheme: 'cyan', card: { en: 'USER' }, bgm: { volume: 9, fade: 2.5, enabled: true } })
   assert.equal(value.bgm.volume, 1); assert.equal(value.bgm.fade, 2500); assert.equal(value.bgm.enabled, true)
   assert.equal(value.user, 'old'); assert.equal(value.card.en, 'USER'); assert.equal(env.data.get('unrelated'), 'keep')
-  assert.equal(env.data.get(prefix + 'splash-ms:full'), '17000'); assert.equal(env.data.get(prefix + 'bgm:enabled'), '1')
-  assert.throws(() => env.settings.write({ mode: 'broken' }), /mode/i)
-  assert.throws(() => env.settings.write({ mode: 'full', login: 'ueg' }), /互斥|exclusive/i)
+  assert.equal(env.data.get(prefix + 'splash-ms:full'), '17000'); assert.equal(env.settings.read().bgm.enabled, true); assert.equal(env.data.has(prefix + 'bgm:enabled'), false, 'the legacy preference is retained as input, not rewritten')
+  await assert.rejects(env.settings.write({ mode: 'broken' }), /mode/i)
+  await assert.rejects(env.settings.write({ mode: 'full', login: 'ueg' }), /互斥|exclusive/i)
   env.api.dispose()
 })
 
-test('settings write rolls back earlier and attempted keys when any storage write fails', () => {
+test('settings write rolls back earlier and attempted keys when any storage write fails', async () => {
   let once = true
   const seed = { unrelated: 'keep', [prefix + 'mode']: 'simple' }
   const env = environment(seed, key => key === prefix + 'scheme' && once && (once = false, true))
-  assert.throws(() => env.settings.write({ mode: 'full', scheme: 'green', user: 'new' }), /quota fixture/)
+  await assert.rejects(env.settings.write({ mode: 'full', scheme: 'green', user: 'new' }), /quota fixture/)
   assert.deepEqual(Object.fromEntries(env.data), seed)
   env.api.dispose()
 })
 
-test('music library rename and remove preserve metadata and move current to next track', () => {
+test('music library rename and remove preserve metadata and move current to next track', async () => {
   const tracks = [{ id: 'a', name: 'old', mime: 'audio/wav', bytes: 40, duration: 1, createdAt: 2 }, { id: 'b', name: 'next', extra: true }]
   const env = environment({ [prefix + 'bgm:index']: JSON.stringify(tracks), [prefix + 'bgm:current']: 'a', [prefix + 'bgm:data:a']: 'YWJj' })
-  assert.equal(env.settings.renameMusic('a', ' new ').tracks[0].name, 'new')
+  assert.equal((await env.settings.renameMusic('a', ' new ')).tracks[0].name, 'new')
   assert.equal(env.settings.read().tracks[0].duration, 1)
-  const after = env.settings.removeMusic('a'); assert.equal(after.bgm.current, 'b'); assert.equal(after.tracks[0].extra, true)
-  assert.equal(env.data.has(prefix + 'bgm:data:a'), false)
+  const after = await env.settings.removeMusic('a'); assert.equal(after.bgm.current, 'b'); assert.equal(after.tracks[0].extra, true)
+  assert.equal(env.data.get(prefix + 'bgm:data:a'), 'YWJj', 'remove is a tombstone, not deletion of legacy originals'); assert.equal(after.tracks.some(track => track.id === 'a'), false)
   assert.throws(() => env.settings.previewMusic('missing'), /track|曲目/i)
   env.api.dispose()
 })
@@ -107,7 +109,7 @@ test('QR generation uses the original encoder and never persists before write', 
   runInNewContext(read('assets/550c-upstream/preview/assets/qrcode-gen.js') + '\nwindow.qrcode = qrcode', env.context)
   const result = await env.settings.makeQr('  Nexus 中文 😀  ')
   assert.equal(result.text, 'Nexus 中文 😀'); assert.match(result.payload, /^\d+:[A-Za-z0-9+/=]+$/); assert.equal(env.writes.length, 0)
-  env.settings.write({ qrText: result.text, qrPayload: result.payload })
+  await env.settings.write({ qrText: result.text, qrPayload: result.payload })
   assert.equal(env.settings.read().qrPayload, result.payload)
   await assert.rejects(env.settings.makeQr('x'.repeat(401)), /400|太长/)
   env.api.dispose()
@@ -125,9 +127,9 @@ test('disposed settings reject mutations and pending imports cannot persist afte
   const pending = env.settings.importMusic({ size: 1, arrayBuffer: () => new Promise(resolve => { resume = resolve }) })
   env.api.dispose(); resume(new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69]).buffer)
   await assert.rejects(pending, /disposed/i)
-  assert.throws(() => env.settings.write({ user: 'late' }), /disposed/i)
-  assert.throws(() => env.settings.removeMusic('a'), /disposed/i)
-  assert.throws(() => env.settings.renameMusic('a', 'late'), /disposed/i)
+  await assert.rejects(env.settings.write({ user: 'late' }), /disposed/i)
+  await assert.rejects(env.settings.removeMusic('a'), /disposed/i)
+  await assert.rejects(env.settings.renameMusic('a', 'late'), /disposed/i)
   await assert.rejects(env.settings.makeQr('late'), /disposed/i)
   assert.equal(env.writes.length, 0); assert.equal(env.nodes.length, 2, 'no new asset nodes after disposal')
 })
@@ -144,8 +146,9 @@ test('native metadata import selects and enables the first track and keeps later
   const track = await pending
   assert.equal(track.name, 'Track.wav'); assert.equal(track.mime, 'audio/wav'); assert.equal(track.duration, 2.75)
   assert.equal(env.settings.read().bgm.current, track.id); assert.equal(env.settings.read().bgm.enabled, true)
-  assert.equal(env.data.get(prefix + 'bgm:data:' + track.id), Buffer.from(bytes).toString('base64'))
-  env.settings.write({ bgm: { enabled: false } })
+  const imported = JSON.parse(env.data.get(prefix + 'bgm:nexus:v2:data:' + track.id))
+  assert.equal(imported.data, Buffer.from(bytes).toString('base64'))
+  await env.settings.write({ bgm: { enabled: false } })
   const second = env.settings.importMusic({ ...file, name: 'Second.wav' })
   await new Promise(resolve => setImmediate(resolve))
   const nextAudio = env.nodes.filter(node => node.tagName === 'AUDIO').at(-1)

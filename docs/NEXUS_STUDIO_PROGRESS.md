@@ -59,3 +59,14 @@
 - 当前music源码[550c-adapter](<F:/dsh插件工作区/_work/nexus-550c-20261203/src/client/550c-adapter.js:217>) SHA 9c02f4c2d59dd68bee3aae2747dcfcc0da78b7f872094542df5cac1c09b2c5bf；[music回归](<F:/dsh插件工作区/_work/nexus-550c-20261203/test/550c-music-cancel.test.mjs>) SHA dccfef7adc37a719496bd678b101a028de65df22943d056d0c2ccbaa799c6fde；五主源码、四fixture及source用例身份集中在矩阵9.3，逐文件SHA不冒充整包/loaded身份。
 - 门禁不变：native/三臂性能/正式安装/browser真实存储/完整回滚open；6/14备份、8 TGZ、两link及完整离线重放缺口保留，不安装rc工程候选。本单元产品测试/build/安装/提交均0；写后按md-format-fixer检查Markdown、本地链接及SHA，并确认三份旧前缀保持不变。
 
+## 2026-12-06 RC2 候选增量
+
+- 主会话回传：Q-MUSIC-ROLLBACK-BASE-01 生产修复已进入当前候选工作树；本记录单元仅维护文档，未改源码。此前记录的 Q-MUSIC-CAS-RESIDUAL-01 是独立 finding，仍为 P2 confirmed/open。
+- QUEUE-TEST-01 真实浏览器队列测试独立复核 pass；范围含有界 query 轮询及 held/pending 负对照。交接未提供该批计数、完整命令或输出工件 SHA，本记录不补造。
+- 主会话回传 RC2 fresh `npm test`：exit 0，515 tests＝514 pass／0 fail／1 skip，36508.3541 ms。skip 原因未随本次交接提供，仍单列为 skip。
+- 主会话回传构建：engine 327059 B／13 parts／86 verifiedFiles；runtime 87401 B，软预算 65536 B warning、低于硬预算 98304 B。该体积不是性能测量。
+- 首个 RC2 tarball 是文档修改前生成的历史尝试：`C:/Users/97292/dsh-plugins/dsh-boot-nexus-0.9.0-rc.2.tgz`，271696932 B，SHA-256 `a959b994154a54989274b760f7f108ee792ec0f38704cf5b53a1712a1b24355c`，npm shasum `3d36e606ca192325b028ed11be1121bbe5dabb87`。
+- 主会话回传 `npm run test:package` exit 0（6/6）；隔离 CLI 更新 `nexus-090-rehearsal` 到 RC2 exit 0；`npm run verify:installed` exit 0。验证层为 `installed-package-with-synthetic-Cordis-context`，`browserVerified=false`，13 routes、5 clips／7 savers；550C frame／engine HEAD／UEG HEAD 均 200，boot 87401 B，`dump-config` 包含 `dsh-boot-nexus`。
+- 以上是安装包搭配 synthetic Cordis context 的验证，不是 RC2 实际 Cordis Loader、真实 GUI 或 native 验收；这些层保持 not-run。正式 desktop 仍 0.8.2。
+- 此包早于本轮文档变更，当前文档冻结后须重新 build/pack 并复做 package test、隔离安装和 verify:installed。最终 digest 只写包外 RC2 receipt。正式/native、三臂性能、完整 profile 与 browser 数据备份、双轨回滚仍 open；Q-MUSIC-CAS-RESIDUAL-01 仍为 P2 confirmed/open。RC1 logs、receipt、FINAL_DELIVERY 与既有批次保持历史快照。
+

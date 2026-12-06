@@ -6,13 +6,15 @@
 
 | 项 | 已知事实 | 证据/状态 |
 | --- | --- | --- |
-| 源码/安装 | 源码0.9.0-rc.1；正式磁盘安装保持0.8.2；旧HEAD不是完整082 | [基线审计](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/BASELINE_AUDIT.md#L7>) |
+| 源码/安装 | 源码0.9.0-rc.2；正式磁盘安装保持0.8.2；首个RC2包为文档修改前历史尝试，最终文档对应包待重打包 | 首包与隔离合成Cordis验证见第15行及[测试矩阵第11节](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/TEST_MATRIX.md>) |
 | 宿主/工具链 | DSH0.2.2-rc.1；Node24.22.1；npm11.19.1 | 主会话基线记录；native加载身份not-run |
-| 正式GUI | http://127.0.0.1:60416 | WCU_POLICY_DENIED；本任务未操作 |
+| 正式GUI | http://127.0.0.1:59632 | WCU_POLICY_DENIED；本任务未操作 |
 | 基线单测 | 171/170/0/1、35407.3299ms、exit0 | 0.8.2历史；含symlink权限skip |
-| 候选自动化 | 统一批次与后续补丁结果按时间及SHA分列 | [测试矩阵](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/TEST_MATRIX.md>)；不等于下列N项通过 |
+| RC2自动化/构建 | fresh npm test：exit 0，515 tests＝514 pass／0 fail／1 skip，36508.3541 ms；engine 327059 B／13 parts／86 verifiedFiles；runtime 87401 B（软预算65536 B warning，硬预算98304 B内） | 主会话回传，见[测试矩阵第11节](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/TEST_MATRIX.md>)；不等于下列N项通过 |
+| QUEUE-TEST-01 | 真实浏览器队列测试独立复核 pass；有界 query 轮询及 held/pending 负对照 | 主会话回传；不替代完整Desktop/native验收 |
+| 首包与隔离package验证 | 首个RC2包（文档修改前历史尝试）：`C:/Users/97292/dsh-plugins/dsh-boot-nexus-0.9.0-rc.2.tgz`，271696932 B；SHA-256 `a959b994154a54989274b760f7f108ee792ec0f38704cf5b53a1712a1b24355c`；npm shasum `3d36e606ca192325b028ed11be1121bbe5dabb87`；`npm run test:package` exit 0（6/6）；隔离 CLI update与`verify:installed`均exit 0 | `verificationLayer=installed-package-with-synthetic-Cordis-context`；`browserVerified=false`；13 routes、5 clips／7 savers；550C frame／engine HEAD／UEG HEAD均200；boot 87401 B；dump-config含`dsh-boot-nexus`。非真实Loader/GUI/native；文档修改后的最终包待重打包和复验 |
 | React/Edge | 基线22项；Studio、codec、music新fixture另列 | [测试矩阵](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/TEST_MATRIX.md>)；MemoryHost不是完整Desktop |
-| 真服务组合 | 实际rc.1 Cordis/WebServer/Connection的隔离脚本 | 排除完整shell/preload，不能签冷启/声音/DPI |
+| 真服务组合 | 已有实际rc.1 Cordis/WebServer/Connection隔离脚本证据；RC2安装验证使用synthetic Cordis context，RC2真实Cordis Loader仍not-run | 旧证据排除完整shell/preload，不能签冷启/声音/DPI；synthetic验证不替代Loader |
 | 浏览器私有数据 | 真实曲库/照片/QR尚未导出 | 正式用户态回滚open |
 
 方法来源：[真实服务组合边界](<F:/dsh插件工作区/_work/nexus-550c-20261203/scripts/verify-host-550c.mjs#L341>)、[UI浏览器入口](<F:/dsh插件工作区/_work/nexus-550c-20261203/scripts/verify-unified-card.mjs#L545>)、[配置兼容与保存合同](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/CONFIG_COMPATIBILITY.md>)。
@@ -21,7 +23,7 @@
 
 1. 锁定候选包、tarball SHA、源快照与构建meta；采集各profile实际插件入口与版本，排除旧内存模块。
 2. 用独立DSH_HOME与完整Desktop shell/profile建立候选；仅克隆所需Nexus数据/合成身份媒体，先核对所有插件路径和副作用。旧desktop配置中的绝对路径、自动消息、外部服务或共享存储不能原样误连。
-3. 通过宿主支持的正常原生窗口执行验收。工具权限缺失、无可见目标窗口或页面被拦截时记not-run；保持当前正式60416不被替身服务器或不相干窗口代替。
+3. 通过宿主支持的正常原生窗口执行验收。工具权限缺失、无可见目标窗口或页面被拦截时记not-run；保持当前正式59632不被替身服务器或不相干窗口代替。
 4. 在完整隔离Desktop完成下列N用例、性能和0.8.2回滚演练。web shell与native shell分别注明；仅web成功不给native titlebar/DPI/OS声音签字。
 5. 补齐真实用户数据的浏览器前缀键与覆盖路径备份，通过其他插件文件/解析图差异门禁后，才进入正式profile候选安装。
 6. 正常完整重启正式实例，证明实际加载候选身份；再做正式数据保留与核心用例复验，结果独立于隔离结果。
@@ -74,4 +76,4 @@ CSS viewport、devicePixelRatio与Windows设置缩放分别记录。Playwright d
 
 默认路径已由正式profile磁盘条目与持久0.8.2 apply日志交叉核对，额外进程环境/启动overlay仍未签署。原Suite JSON及custom-mw4issgp完整目录已在原baseline新增快照且3文件SHA一致，适用于N03/N20后续克隆夹具，不等于已播放。具体源、目录结构与manifest资源见[配置续查第8节](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/CONFIG_COMPATIBILITY.md>)。
 
-隔离完整Desktop启动前，先完成[14个TGZ与2个link位置链](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/ROLLBACK.md>)的待补项，不能把复制manifest/lock当完整隔离。两link安装入口PATH_RESTRICTED/no-follow缺口保留，不切换通道跟链；原baseline Cordis覆盖不被live版本覆盖。正式60416仍未操作；本轮仅读取宿主进程名字/路径/父PID及是否带profile标记（命令exit0，无声音/窗口/加载SHA证据），不计任何N用例通过。
+隔离完整Desktop启动前，先完成[14个TGZ与2个link位置链](<F:/dsh插件工作区/_work/nexus-550c-20261203/docs/ROLLBACK.md>)的待补项，不能把复制manifest/lock当完整隔离。两link安装入口PATH_RESTRICTED/no-follow缺口保留，不切换通道跟链；原baseline Cordis覆盖不被live版本覆盖。正式59632仍未操作；本轮仅读取宿主进程名字/路径/父PID及是否带profile标记（命令exit0，无声音/窗口/加载SHA证据），不计任何N用例通过。

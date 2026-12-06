@@ -58,7 +58,7 @@ audio 共7个字段：masterVolume、videoVolume、suiteVolume、musicVolume、v
 
 ## 设计取舍与发布门禁
 
-暂不迁移550C曲库到文件系统；浏览器真实 origin 备份和配额证据仍有缺口。schemaVersion 当前为2，仅在真实迁移需要时升级；包候选沿用0.9.0-rc.1，核心真机与回滚门禁通过前不标稳定0.9.0。runtime 软/硬预算、可复建性与演出完整性由整合构建另证，本次未构建。
+暂不迁移550C曲库到文件系统；浏览器真实 origin 备份和配额证据仍有缺口。schemaVersion 当前为2，仅在真实迁移需要时升级；当前包候选为0.9.0-rc.2，核心真机与回滚门禁通过前不标稳定0.9.0。主会话回传当前构建engine 327059 B／13 parts／86 verifiedFiles，runtime 87401 B（软预算65536 B warning、硬预算98304 B内）；该体积记录不证明性能，tarball SHA与安装/加载身份仍待回传。
 
 Phase0 备份记录继续保留8份 METADATA_UNSUPPORTED 未落盘、2个 link 安装入口 PATH_RESTRICTED，以及 browser、完整依赖离线重放、原生升级与回滚未验收状态；定向测试报告不提升为整条 REQ 通过。
 

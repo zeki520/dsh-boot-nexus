@@ -1,6 +1,6 @@
 # Nexus Studio 需求追溯与验收矩阵
 
-更新：2026-12-06父侧交接补录。用途：实施、独立复审、候选准入逐项核对。第2节与第7节保留各原批次历史，第8节记录Q-AMBIENT-CROP-01独立有限closure及Suite预览诊断实际RED后的限定回归。定向结果不提升为完整REQ或候选整体验收；native、性能和回滚仍为not-run。
+更新：2026-12-06父侧交接补录。用途：实施、独立复审、候选准入逐项核对。第2节与第7节保留各原批次历史，第8节记录Q-AMBIENT-CROP-01独立有限closure及Suite预览诊断实际RED后的限定回归；第11节记录RC2音乐修复、队列复核及全量自动化增量。定向结果不提升为完整REQ或候选整体验收；native、性能和回滚仍为not-run。
 
 ## 1. 来源、状态与证据层
 
@@ -80,7 +80,7 @@
 | REQ-REVIEW-01 | U独立对抗 / PL80–84 | 独立审查→最小修复→原触发复测→同候选整合；P0/P1清零才稳定发版 | 独审/整合 | finding-ID连到commit/用例/exit/工件；复审非本人实现，无弱化断言或未解决阻断项 | not-run |
 | REQ-ENV-01 | U真实DSH / PL89–91 / F2 | 隔离完整Desktop候选先于正式切换；所有模块/现数据克隆/三播放/声音/身份QR/素材/屏保 | 原生验证/整合 | REAL_ENV_ACCEPTANCE逐用例证据；MemoryHost/服务组合不代签；真实环境受限即not-run | not-run；WCU_POLICY_DENIED |
 | REQ-ROLL-01 | U回滚 / BA8–13 | 源码/config/media/music/photoQR/模板/安装依赖可回滚；save-reload/restart/disable-enable/rollback | 整合/PM | ROLLBACK全新与082数据克隆双轨演练；其他插件实际文件/解析图对照；browser域缺口保持open | 文件备份recorded；全态not-run |
-| REQ-PKG-01 | Urelease / PL89–91 | 可复建0.9.0-rc.1、86上游源/license、tarball/SHA；源码/包/安装/加载身份一致 | 整合 | 真实pack解包build、版本/入口/meta对照；主会话独占生成物与正式安装 | not-run |
+| REQ-PKG-01 | Urelease / PL89–91 | 可复建0.9.0-rc.2、86上游源/license、tarball/SHA；源码/包/安装/加载身份一致 | 整合 | 真实pack解包build、版本/入口/meta对照；主会话独占生成物与正式安装 | 首次包与synthetic Cordis安装校验已回传；文档后最终pack/身份重验待做；真实Loader not-run |
 | REQ-DELIVERY-01 | U文档交付 | 指定11文档+README/devdocs；dashboard版本状态/findings/架构UI/兼容perf测试安全/native/packageSHA/Git/rollback/open | PM/整合 | 交付清单每项指向现有工件，阶段日志有发现/改动/决策/测试/风险/下一步；最终Git提交无push | 本五文档draft；最终not-run |
 
 ## 4. 用例组与实际入口
@@ -107,7 +107,7 @@ node scripts/verify-host-550c.mjs
 DSH_PROFILE_DIR=ABS_ISOLATED_PROFILE DSH_HOME=ABS_FRESH_HOME npm run verify:installed
 ```
 
-脚本/包声明见[package scripts](<F:/dsh插件工作区/_work/nexus-550c-20261203/package.json:63>)。build/test/prepack会改生成物；Node22.19是包声明最低版本，真实服务组合脚本的registerHooks要求Node24。此任务没有重复主会话的构建/测试。所有长进程记录job-ID并收集结果；不使用尾随后台符号，不另起服务器冒充当前60416。
+脚本/包声明见[package scripts](<F:/dsh插件工作区/_work/nexus-550c-20261203/package.json:63>)。build/test/prepack会改生成物；Node22.19是包声明最低版本，真实服务组合脚本的registerHooks要求Node24。此任务没有重复主会话的构建/测试。所有长进程记录job-ID并收集结果；不使用尾随后台符号，不另起服务器冒充当前59632。
 
 ## 5. 最小依赖、角色与复审闭环
 
@@ -135,7 +135,7 @@ DSH_PROFILE_DIR=ABS_ISOLATED_PROFILE DSH_HOME=ABS_FRESH_HOME npm run verify:inst
 
 2026-12-05已调用md-format-fixer并核对其fix-log。Found：一个REQ引用含隐藏零宽字符；Fixed：恢复REQ-AUDIO-01字面量；Root cause：生成文本混入不可见Unicode。分页核对五报告表格列数/空行/围栏，44个REQ-ID无重复，16个兼容和21个native用例。共享技能fix-log位于其他已安装插件，本任务只获准改五份报告，因此记录留在本项目，不改该插件文件。
 
-当前结论：以上是门禁与追溯定义；0.9.0-rc.1整体候选功能、全套回归、native、性能、升级回滚和独立复审尚未由本任务签署通过；Task1定向报告单列于2.1，不外推为全项通过。
+当前结论：0.9.0-rc.2全量自动化及首次tarball/synthetic Cordis安装验证见第11节；该tarball早于本轮文档变更，最终重打包与安装验证待做。RC2实际Loader、native、性能、升级回滚及整体独立复审仍未签收。Task1定向报告单列于2.1，不外推为全项通过。
 
 ### Phase0续查补证（2026-12-05，E0不提升为E4）
 
@@ -214,7 +214,7 @@ skip原因为`Windows file symlink privilege not available`；目录junction正�
 
 #### 8.2.1 最新preview独审：限定pass及原守卫mutation负对照
 
-父侧随后转交独立reviewer的新鲜结果，本次PM不重跑，分列以下批次，不计入新的433批：
+父侧随后转交独立reviewer的新鲜结果，本次PM不重跑，分列以下批次，不计入新的433批:
 
 | 独审批次 | 父侧转交的独立reviewer结果 | 裁定边界 |
 | --- | --- | --- |
@@ -344,4 +344,28 @@ bc3f独审由父侧转交：fresh 53/53（43 music+10 settings）、exit0、238.
 native、三臂性能、正式安装、真实browser存储备份/恢复、完整隔离Desktop与双轨回滚继续open/not-run。已核备份仍为6/14 TGZ（282679486 bytes），8份缺失（13529621 bytes）、两link目标及离线完整重放缺口未由本轮关闭；本单元未重扫或重做备份。保持rc工程候选、不安装。
 
 本单元仅授权SECURITY_REVIEW、TEST_MATRIX、NEXUS_STUDIO_PROGRESS三份文档追加。写后调用md-format-fixer，执行三份全文回读、Markdown/本地链接/行锚点/SHA核验，并验证各旧文件前缀逐字节保留；这些文档检查不并入21/30/22/10/23、53、33或454的测试计数。
+
+## 11. 0.9.0-rc.2 候选增量（2026-12-06）
+
+本节记录当前候选的主会话交接结果；不改写第2–10节内RC1历史批次、包外收据、FINAL_DELIVERY或原回归日志。计数与构建结果尚未与RC2包SHA绑定。
+
+### 11.1 全量自动化与构建（主会话回传）
+
+| 项目 | 结果 | 证据范围与限制 |
+| --- | --- | --- |
+| fresh npm test | exit 0；515 tests＝514 pass／0 fail／1 skip；36508.3541 ms | 主会话回传；本次交接未附完整日志、skip原因或输出SHA |
+| engine构建 | 327059 B／13 parts／86 verifiedFiles | 主会话回传；构建清单，不是性能证据 |
+| runtime构建 | 87401 B；软预算65536 B warning；硬预算98304 B内 | 主会话回传；warning保留，不解释为性能通过 |
+| 首个RC2 tarball（历史尝试） | `C:/Users/97292/dsh-plugins/dsh-boot-nexus-0.9.0-rc.2.tgz`；271696932 B；SHA-256 `a959b994154a54989274b760f7f108ee792ec0f38704cf5b53a1712a1b24355c`；npm shasum `3d36e606ca192325b028ed11be1121bbe5dabb87` | 文档修改前生成的包快照；不代表当前文档对应的最终包 |
+| `npm run test:package` | exit 0；6/6 | 主会话回传；未由本次文档维护重跑 |
+| 隔离更新与 `verify:installed` | `nexus-090-rehearsal` CLI更新exit 0；verify exit 0；`verificationLayer=installed-package-with-synthetic-Cordis-context`；`browserVerified=false`；13 routes；5 clips／7 savers；550C frame、engine HEAD、UEG HEAD均200；boot 87401 B；dump-config包含 `dsh-boot-nexus` | 合成Cordis package验证；不证明真实Loader、GUI或native |
+
+### 11.2 当前增量finding与队列复核
+
+- **Q-MUSIC-ROLLBACK-BASE-01**：主会话报告生产修复已进入当前候选工作树。全量自动化结果如上；本次交接未给该finding专属触发复测、源码SHA或包SHA，故不据此扩展为跨标签页原子性结论。此前独立的 **Q-MUSIC-CAS-RESIDUAL-01 / P2 / confirmed / open** 仍保持原裁定。
+- **QUEUE-TEST-01**：主会话报告真实浏览器队列测试独立复核 pass。复核覆盖有界 query 轮询，以及 held/pending 状态负对照；交接未给测试计数、完整命令和输出工件SHA，不补造数据，也不提升为完整Desktop验收。
+
+### 11.3 仍待门禁
+
+首次RC2 tarball为文档修改前的历史尝试，见11.1；本轮文档变更后须重新build/pack，并重做package test、隔离CLI安装及verify:installed。最终包digest只记录于包外RC2 receipt。RC2实际Cordis Loader、native/真实GUI、三臂性能、真实浏览器数据备份、完整profile依赖、完整用户态备份与双轨回滚仍为open/not-run；不得以synthetic Cordis验证、515项自动化或队列复核替代。
 

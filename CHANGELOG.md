@@ -1,5 +1,21 @@
 # 更新日志
 
+## 0.9.0-rc.3 — 2026-12-06（设置面板密度）
+
+- 修复「设置面板字太大」：Studio 覆盖块把卡片抬到 14px 根、16px 副标题、18/20px 强调，桌面指针设备也照此渲染；新增 `(min-width:720px) and (pointer:fine)` 密度层压回 13px 根／15px 标题／14px 卡片强调／11.5–12.5px 说明，触控优先设备保持原尺度。
+- 44px 最小点击区不动：`test/studio-ui-browser.test.mjs` 的几何断言与 1180/820/390/280 四档无溢出断言全绿；按钮与输入改为 44px 高内居中，13px 文字不再沉底。
+- 左侧导航断点 1024px→880px：实际面板内容盒 943px 时旧断点永不触发，八枚 tab 只能横排换行；字段列宽只在 `@container studio (min-width:880px)` 生效，窄面板仍走单列堆叠，不再被媒体查询反压。
+- 汇总卡最小高度 112→96px、内边距 14→12px，总览一屏可见内容更多。
+- 主会话 fresh `npm test`：exit 0，515 tests＝514 pass、0 fail、1 skip（Windows symlink 权限），37.77s；构建 engine 327059 B／13 parts／86 verifiedFiles，runtime 87401 B（软预算 warning、硬预算内）。
+- 独立只读审查（78d4a9a8）指出的字号层级、44px 内边距失衡、945px 吃高、1024px 死断点与媒体／容器查询优先级冲突已按建议修正；未改项：焦点环双份（721/865）、滚动锚点重复（725/866）、tablist 缺 aria-orientation、素材池复选框 16px 为唯一低于 44px 的控件。
+
+## 0.9.0-rc.2 — 2026-12-06（工程候选增量）
+
+- Q-MUSIC-ROLLBACK-BASE-01 生产修复已进入当前候选工作树。
+- QUEUE-TEST-01 真实浏览器队列测试独立复核 pass：使用有界 query 轮询，并以 held/pending 状态作为负对照。
+- 主会话回传 fresh `npm test`：exit 0，515 tests＝514 pass、0 fail、1 skip，36508.3541 ms。构建回传：engine 327059 B／13 parts／86 verifiedFiles；runtime 87401 B，软预算 65536 B warning、硬预算 98304 B 内。
+- RC2 tarball SHA、隔离安装与加载身份、正式 Desktop/native、三臂性能和完整用户态回滚仍待实测；本记录不把构建体积当作性能结果。RC1回归日志、包外receipt与交付快照保留原样。
+
 ## 0.9.0-rc.1 — 2026-12-06（Nexus Studio 工程候选）
 
 - 保留三引擎、86 份 pristine 550C 源码、Suite 模板与旧本机身份／曲库格式；统一 session owner、草稿预览、隐藏恢复和终态清理。
