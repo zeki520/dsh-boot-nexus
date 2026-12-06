@@ -8,7 +8,7 @@
  */
 
 export const PLUGIN_NAME = 'dsh-boot-nexus'
-export const PLUGIN_VERSION = '0.9.0-rc.1'
+export const PLUGIN_VERSION = '0.9.0-rc.3'
 
 /** The one settings namespace and route root. Both equal the patch id. */
 export const NAMESPACE = 'boot-nexus'

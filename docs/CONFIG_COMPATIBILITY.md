@@ -4,7 +4,7 @@
 
 ## 1. 版本、真源与写入边界
 
-- 包候选为0.9.0-rc.1；schemaVersion只有实际迁移需要时升级，不随包版本机械修改。保留旧0.8.2和legacy读取能力。
+- 包候选为0.9.0-rc.2；schemaVersion只有实际迁移需要时升级，不随包版本机械修改。保留旧0.8.2和legacy读取能力。
 - ConfigRepository拥有Nexus JSON的normalize、读取恢复、digest/raw冲突检测、写序列化与capture/link代际发布；Studio拥有draft/saved/effective和UI校验；550C adapter拥有原storage补偿事务；Preview只使用内存plan/facade。
 - 单一schema是已知字段默认值、类型/范围校验和UI描述的共用真源；实际描述以CONFIG_FIELDS为准。每字段是否连到UI与runtime消费仍须逐项验收，保留字段不算功能实现。
 - 原配置路径、mediaDir、DSH_HOME可以覆盖，按有效配置列出真实绝对路径后备份。默认名只是默认值，不推断用户当前路径。

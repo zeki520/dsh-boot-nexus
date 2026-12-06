@@ -86,7 +86,7 @@
 ## Task 6: 候选、回滚与交付
 
 - [ ] 更新 docs/CONFIG_COMPATIBILITY.md、SECURITY_REVIEW.md、PERFORMANCE_BENCHMARK.md、TEST_MATRIX.md、REAL_ENV_ACCEPTANCE.md、ROLLBACK.md、FINAL_DELIVERY.md、README.md、CHANGELOG.md。
-- [ ] 生成 0.9.0-rc.1 tarball/SHA；在全新和 0.8.2 数据克隆 profile 升级/回退，比较其他插件实际解析树与文件。
+- [ ] 生成 0.9.0-rc.2 tarball/SHA；在全新和 0.8.2 数据克隆 profile 升级/回退，比较其他插件实际解析树与文件。
 - [ ] 正式 DSH 三引擎完整播放、音频/身份QR/素材/屏保/保存重启/禁用重启/回滚必须有真实证据；环境缺口维持候选，不宣称产品级完成。
 - [ ] 确认核心门禁再切正式 profile；核验最终候选、安装与加载 SHA；用户要求的 Git 提交由主会话统一完成，不 push。
 
