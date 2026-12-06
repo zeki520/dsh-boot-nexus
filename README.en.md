@@ -29,11 +29,9 @@ DeepSeek Harness can put something on screen at startup: a full-window video int
 
 nexus puts all three on one layer: one root node, one state machine, one clock, one config file, one settings card. At startup a policy picks a single engine to play; the others stand down. If an old injected row is still present, nexus yields instead of racing it.
 
-## Screenshots
+## Playback and timing
 
-| Overview | Playback and timing |
-|---|---|
-| <img src="docs/screenshots/settings-overview-090.png" width="430" alt="Overview"> | <img src="docs/screenshots/settings-playback-090.png" width="430" alt="Playback and timing"> |
+<img src="docs/screenshots/settings-playback-090.png" width="910" alt="Playback and timing">
 
 On desktop pointer devices the 0.9 settings card lays out on a 13px base with 44px hit targets; narrow panels fall back to a single column, and touch-first devices keep the larger scale.
 
