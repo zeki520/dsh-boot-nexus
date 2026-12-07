@@ -2106,18 +2106,21 @@ section('片头', [
                 }
                 return h('select', { value: cfg.boot.clip, onChange: select(['boot', 'clip']) }, options)
               })(), '默认随机；下方“素材池”可勾选参与随机的素材。'),
-              field('触发方式', h('select', {
+              field('进入主界面的方式', h('select', {
                 value: cfg.boot.trigger,
                 onChange: select(['boot', 'trigger']),
               },
-              h('option', { value: 'auto' }, '自动播放'),
-              h('option', { value: 'click' }, '点击后播放')), ''),
+              h('option', { value: 'auto' }, '按播放设置自动进入'),
+              h('option', { value: 'click' }, '点击画面提前进入')), '片头始终自动播放；点击模式可提前进入主界面。'),
               switchField('点击画面可跳过', cfg.boot.clickToEnter, checkbox(['boot', 'clickToEnter'])),
-              switchField('显示跳过提示', cfg.boot.showHint, checkbox(['boot', 'showHint'])),
+              field('显示跳过提示', h('input', {
+                type: 'checkbox', className: 'dbn-cfg-check', checked: cfg.boot.showHint, disabled: true,
+                onChange: checkbox(['boot', 'showHint']),
+              }), '启动画面保持静默，不显示跳过文字提示。'),
               field('提示延迟 (ms)', h('input', {
-                type: 'number', min: 3000, max: 60000, step: 500,
+                type: 'number', min: 3000, max: 60000, step: 500, disabled: true,
                 value: cfg.boot.hintAfterMs, onChange: number(['boot', 'hintAfterMs']),
-              }), ''),
+              }), '静默启动期间，此项暂不生效。'),
               switchField('片头声音', cfg.boot.sound, checkbox(['boot', 'sound'])),
               sliderField('音量', cfg.boot.volume, ['boot', 'volume']),
             ], { level: 2 }),

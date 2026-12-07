@@ -18,8 +18,6 @@ export function buildSuiteShell({ base, nonce, config, template, template2, jump
       ...config,
       enabled: true,
       mode: 'always',
-      allowSkip: true,
-      requireInteraction: false,
     },
     __DSH_STARTUP_TEMPLATE__: template,
     __DSH_STARTUP_TEMPLATE2__: template2 || null,

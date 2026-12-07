@@ -21,7 +21,7 @@ test('real installed Cordis/WebServer/Connection serve Nexus 550c and own its li
   const report = await verifyHost550c(host)
   assert.equal(await readFile(customMusic, 'utf8'), 'user music must survive plugin reapply')
   assert.equal(report.scope, 'installed-service-composition')
-  assert.equal(report.hostVersion, '0.2.2-rc.1')
+  assert.equal(report.hostVersion, host.hostVersion)
   assert.equal(report.checks.every(check => check.status === 'pass'), true)
   assert.ok(report.checks.some(check => check.name === 'identity-failure'))
   assert.ok(report.checks.some(check => check.name === 'dispose-and-reapply'))

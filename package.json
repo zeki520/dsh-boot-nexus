@@ -1,6 +1,6 @@
 {
   "name": "dsh-boot-nexus",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Unified boot screen, wallpaper and screensaver for DeepSeek Harness — one overlay, one state machine, one config.",
   "icon": "assets/icon/icon-128.png",
   "license": "MIT",
@@ -58,7 +58,8 @@
     "@deepseek-ai/schemastery": "^3.18.0"
   },
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.2-rc.1"
   },
   "scripts": {
     "build": "node scripts/build-550c.mjs && node scripts/build-runtime.mjs",

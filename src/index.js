@@ -43,13 +43,6 @@ import { createRoutes, createTrustFence, mountRoutes } from './host/routes.js'
 
 const packageRoot = fileURLToPath(new URL('.', import.meta.url))
 const runtimePath = join(packageRoot, '..', 'lib', 'runtime.js')
-/* A new host apply means a new app session, so the session marker must differ. */
-const installSessionId = randomUUID()
-const mediaToken = randomUUID()
-const suiteToken = randomBytes(32).toString('hex')
-const suiteNonce = randomBytes(16).toString('hex')
-const engine550cToken = randomBytes(32).toString('hex')
-const engine550cNonce = randomBytes(16).toString('hex')
 
 const VOLATILE_REF = Symbol.for('cosmokit.volatile.write')
 const isLive = (value) => typeof value === 'object' && value !== null && VOLATILE_REF in value
@@ -107,6 +100,13 @@ function publicEntry(entry) {
 }
 
 export async function apply(ctx, config) {
+  /* Reapply owns a new playback session and revokes every previous route token. */
+  const installSessionId = randomUUID()
+  const mediaToken = randomUUID()
+  const suiteToken = randomBytes(32).toString('hex')
+  const suiteNonce = randomBytes(16).toString('hex')
+  const engine550cToken = randomBytes(32).toString('hex')
+  const engine550cNonce = randomBytes(16).toString('hex')
   const options = materialize(config) || {}
   const home = process.env.DSH_HOME || join(homedir(), '.dsh')
   const suiteBase = `${ROUTE_BASE}/suite/${suiteToken}`

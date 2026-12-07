@@ -8,9 +8,9 @@
 
 <sub>[中文](README.md) · [English](README.en.md)</sub>
 
-[![version](https://img.shields.io/badge/version-0.9.1-7c8cff?style=flat-square)](package.json)
+[![version](https://img.shields.io/badge/version-0.9.2-7c8cff?style=flat-square)](package.json)
 [![license](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-515%20local-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
+[![tests](https://img.shields.io/badge/tests-529%20pass%20%2F%201%20skip-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
 [![platform](https://img.shields.io/badge/DeepSeek%20Harness-plugin-8b5cf6?style=flat-square)](https://github.com/zeki520/dsh-boot-nexus)
 
 [Install](#install) · [Screenshots](#screenshots) · [Features](#features) · [Settings card](#settings-card) · [Configuration](#configuration) · [Build and test](#build-and-test) · [Credits](#credits) · [Changelog](CHANGELOG.md)
@@ -37,6 +37,8 @@ On desktop pointer devices the 0.9 settings card lays out on a 13px base with 44
 
 ## Install
 
+Requires Node.js `>=22.19.0` and DSH `>=0.2.2-rc.1`. The actual host compatibility checker enforces `engines.dsh`; this is a minimum admission rule. Future host versions still need verification. This release's real service and lifecycle regression uses DSH `0.2.2-rc.5`.
+
 ```powershell
 git clone https://github.com/zeki520/dsh-boot-nexus.git
 cd dsh-boot-nexus
@@ -51,7 +53,7 @@ dsh plugin --profile desktop add "file:$env:USERPROFILE\dsh-plugins\dsh-boot-nex
 
 Then **fully quit and reopen DSH**. The first run seeds media: the package ships 5 clips and 7 screensavers at source quality (720p–4K, about 197 MB) and copies them to `$DSH_HOME/boot-nexus/media`, so the first boot already has something to play.
 
-`0.9.1` is the 0.9 line's release build, still labelled honestly: native desktop acceptance (N01–N21), the three performance arms, a full profile and browser-domain backup, and dual rollback are not finished. Read [the rollback gate](docs/ROLLBACK.md) before switching your primary profile.
+`0.9.2` fixes local-day frequency, Suite interaction options and the session/token scope after reapply. Current validation scope: native desktop acceptance (N01–N21), the three performance arms, a full profile and browser-domain backup, and dual rollback are not finished. Read [the rollback gate](docs/ROLLBACK.md) before switching your primary profile.
 
 ## Features
 
@@ -107,7 +109,13 @@ npm run build       # produces lib/550c-engine.js and lib/runtime.js
 npm run test:package
 ```
 
-Current batch: `npm test` exit 0, 515 tests = 514 pass / 0 fail / 1 skip (Windows symlink privilege), 37.77 s; build produced engine 327059 B / 13 parts / 86 verifiedFiles and runtime 87401 B (warning over the 65536 B soft budget, inside the 98304 B hard budget). Judge results by the exit code and full output of the run in front of you — the historical 76 tests are not this candidate's total.
+See the [0.9.2 release engineering report](docs/release-0.9.2/RELEASE-REPORT.md) for separate baseline, repair, real rc.5 service, browser and installation evidence. Host tests require `DSH_INSTALLED_ROOT` pointing to a real DSH package root. Browser tests require the dependencies in `test/helpers/unified-card` and `NODE_PATH` pointing to its `node_modules`. Missing fixture dependencies cause test failures and do not establish a product regression.
+
+The audited baseline tracks CRLF files. The one-shot whitespace check treats the terminal CR as part of the newline and changes no persistent Git configuration:
+
+```bash
+git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --check 5a994b0b61ae78fafc7c83dbedf6548ce7546dc9
+```
 
 ## Diagnostics
 
@@ -128,9 +136,9 @@ __BOOT_NEXUS__.skip()     // preview() / dispose()
 
 ## Verification status
 
-Done: full source regression, build, packaging, isolated profile install with `verify:installed` (synthetic Cordis), on-disk install into the desktop profile, and a loaded-identity check after a real restart (`apply …@0.9.0-rc.x`, `planVersion`, `hasApi:true`, `mediaClips:5`).
+This 0.9.2 run completed 530 full regression checks (529 pass / 0 fail / 1 skip), real rc.5 Cordis / WebServer / Connection composition and browser fixtures. Isolated CLI installation, final package identity and rollback evidence are recorded separately in the [release engineering report](docs/release-0.9.2/RELEASE-REPORT.md). Earlier desktop loading records from `0.9.0-rc.x` are historical evidence.
 
-Not done: native desktop N01–N21, the three performance arms (n=0), the full profile and browser-domain backup (6 of 14 tarballs), two link snapshots, offline replay and dual rollback; the cross-tab music write race `Q-MUSIC-CAS-RESIDUAL-01` is still P2 open. See [test matrix](docs/TEST_MATRIX.md), [real-environment acceptance](docs/REAL_ENV_ACCEPTANCE.md) and [performance record](docs/PERFORMANCE_BENCHMARK.md).
+Native desktop N01–N21 audio/visual and cold-start acceptance, plus actual three-arm CPU / GPU / RAM measurements, have not run in this batch; the current desktop profile keeps its previous installation. Historical music CAS findings concern an older adapter. The current owned/v2 protocol has a different fingerprint and passed nine targeted counterexamples in this audit; non-cooperating writers and sustained cross-renderer stress remain coverage boundaries. Use this release report for current evidence; the earlier [test matrix](docs/TEST_MATRIX.md), [real-environment acceptance](docs/REAL_ENV_ACCEPTANCE.md) and [performance record](docs/PERFORMANCE_BENCHMARK.md) preserve historical context.
 
 ## Docs
 

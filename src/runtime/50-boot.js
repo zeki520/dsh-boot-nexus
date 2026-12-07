@@ -127,7 +127,10 @@ function dbnBootMain(win, doc, options) {
     : DBN.STORAGE_SESSION
 
   var day = ''
-  try { day = new Date(Date.now()).toISOString().slice(0, 10) } catch (error) { day = '' }
+  try {
+    var today = new Date(Date.now())
+    if (!isNaN(today.getTime())) day = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2)
+  } catch (error) { day = '' }
 
   var pageHidden = doc.hidden === true || doc.visibilityState === 'hidden'
   var bootSkipped = pageHidden ? 'hidden' : options.resident === true ? 'resident' : ''
@@ -389,7 +392,7 @@ function dbnBootMain(win, doc, options) {
           log('suite-failed ' + lastError)
           if (renderer) { try { renderer.dispose() } catch (e2) { /* detached */ } }
           renderer = null
-          finishActs()
+          machine.send('fail', Date.now())
         },
         onBlocked: function (error) {
           log('suite-audio-blocked ' + String((error && error.message) || error || 'autoplay'))

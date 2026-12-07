@@ -8,9 +8,9 @@
 
 <sub>[中文](README.md) · [English](README.en.md)</sub>
 
-[![version](https://img.shields.io/badge/version-0.9.1-7c8cff?style=flat-square)](package.json)
+[![version](https://img.shields.io/badge/version-0.9.2-7c8cff?style=flat-square)](package.json)
 [![license](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-515%20local-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
+[![tests](https://img.shields.io/badge/tests-529%20pass%20%2F%201%20skip-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
 [![platform](https://img.shields.io/badge/DeepSeek%20Harness-plugin-8b5cf6?style=flat-square)](https://github.com/zeki520/dsh-boot-nexus)
 
 [安装](#安装) · [截图](#截图) · [它能做什么](#它能做什么) · [设置卡](#设置卡) · [配置](#配置) · [构建与测试](#构建与测试) · [致谢](#致谢) · [更新日志](CHANGELOG.md)
@@ -37,6 +37,8 @@ nexus 把三套引擎收进同一层：一个根节点、一个状态机、一�
 
 ## 安装
 
+要求 Node.js `>=22.19.0`、DSH `>=0.2.2-rc.1`。包内 `engines.dsh` 由宿主真实兼容检查器执行，早于该门槛的宿主会被拦截；该范围是最低准入条件，未来版本仍需验证。本次真实服务与生命周期回归使用 DSH `0.2.2-rc.5`。
+
 ```powershell
 git clone https://github.com/zeki520/dsh-boot-nexus.git
 cd dsh-boot-nexus
@@ -51,7 +53,7 @@ dsh plugin --profile desktop add "file:$env:USERPROFILE\dsh-plugins\dsh-boot-nex
 
 装完**完整退出并重开 DSH**。首次运行自动播种素材：包内自带 5 段片头 + 7 段屏保（原画质 720p–4K，约 197 MB），复制到 `$DSH_HOME/boot-nexus/media`，装完第一次开机就有画面。
 
-`0.9.1` 是 0.9 线的正式发布版，但仍是诚实标注的版本：正式桌面原生验收（N01–N21）、同机三臂性能、完整 profile／浏览器备份与双轨回滚尚未跑完。切换正式 profile 前请先读 [回滚门禁](docs/ROLLBACK.md)。
+`0.9.2` 修复本地日期频率、Suite 交互选项和重新启用的会话／令牌范围。当前验证范围：正式桌面原生验收（N01–N21）、同机三臂性能、完整 profile／浏览器备份与双轨回滚尚未跑完。切换正式 profile 前请先读 [回滚门禁](docs/ROLLBACK.md)。
 
 ## 它能做什么
 
@@ -107,7 +109,13 @@ npm run build       # 生成 lib/550c-engine.js 与 lib/runtime.js
 npm run test:package
 ```
 
-当前批次：`npm test` exit 0，515 tests = 514 pass / 0 fail / 1 skip（Windows symlink 权限），37.77s；构建 engine 327059 B / 13 parts / 86 verifiedFiles，runtime 87401 B（软预算 65536 B warning，硬预算 98304 B 内）。以当次实际输出为准，历史 76 项不是本候选的测试总数。
+本次 0.9.2 结果见 [发布工程报告](docs/release-0.9.2/RELEASE-REPORT.md)，其中分别记录基线、修复回归、真实 rc.5 服务、浏览器和安装层证据。宿主集成测试须设置 `DSH_INSTALLED_ROOT` 指向真实 DSH 包根；浏览器测试须安装 `test/helpers/unified-card` 的测试依赖并将其 `node_modules` 设为 `NODE_PATH`。缺失夹具依赖会使测试失败，不能作为业务回归结论。
+
+本轮基线含已跟踪的 CRLF 文件，空白检查使用下列单次参数，将行尾 CR 识别为换行的一部分；不改全局 Git 配置：
+
+```bash
+git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff --check 5a994b0b61ae78fafc7c83dbedf6548ce7546dc9
+```
 
 ## 诊断
 
@@ -128,9 +136,9 @@ __BOOT_NEXUS__.skip()     // preview() / dispose()
 
 ## 验证状态
 
-已做：源码全量回归、构建、打包、隔离 profile 安装与 `verify:installed`（synthetic Cordis）、桌面 profile 磁盘安装、真实重启后的加载身份核对（`apply …@0.9.0-rc.x`、`planVersion`、`hasApi:true`、`mediaClips:5`）。
+本轮 0.9.2 已完成 530 项全量回归（529 pass / 0 fail / 1 skip）、真实 rc.5 Cordis / WebServer / Connection 服务和浏览器夹具验证；隔离 CLI 安装、最终包身份与回退结果分层记录在 [发布工程报告](docs/release-0.9.2/RELEASE-REPORT.md)。旧 `0.9.0-rc.x` 的桌面加载记录保留为历史，不替代本次原生验收。
 
-未做：原生桌面 N01–N21、同机三臂性能（n=0）、完整 profile 与浏览器域备份（6/14 份 TGZ）、两条 link 快照、离线重放、双轨回滚；跨标签页音乐写竞争 `Q-MUSIC-CAS-RESIDUAL-01` 仍为 P2 open。证据与缺口见 [测试矩阵](docs/TEST_MATRIX.md)、[真实环境验收](docs/REAL_ENV_ACCEPTANCE.md)、[性能记录](docs/PERFORMANCE_BENCHMARK.md)。
+本轮尚未执行正式原生桌面 N01–N21 音画／冷启动和真实三臂 CPU / GPU / RAM 验收，当前 desktop profile 保持原安装。历史音乐 CAS 记录针对旧 adapter；当前 owned/v2 协议指纹不同，9 项针对性反例本轮通过，非协作外部写者与跨 renderer 长期压力仍属覆盖边界。最新证据与后续验收以本轮报告为准，旧 [测试矩阵](docs/TEST_MATRIX.md)、[真实环境验收](docs/REAL_ENV_ACCEPTANCE.md)、[性能记录](docs/PERFORMANCE_BENCHMARK.md) 保留历史上下文。
 
 ## 文档
 

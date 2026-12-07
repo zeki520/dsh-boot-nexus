@@ -1,17 +1,21 @@
-import test from 'node:test'
+import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Writable } from 'node:stream'
 
 import { buildBootActs, buildSuitePlan, effectiveSuiteConfig, findSuitePackage, listSuiteTemplates, projectSuiteConfig, rewriteSplash } from '../src/host/suite.js'
 import { createSuiteRoutes } from '../src/host/suite-routes.js'
 
-const HOME = process.env.DSH_HOME || join(homedir(), '.dsh')
-const SUITE_ROOT = process.env.DSH_SUITE_ROOT ||
-  join(HOME, 'profiles', 'desktop', 'node_modules', 'dsh-boot-suite')
+// Exercise the shipped engine without depending on a user's old Suite install.
+const HOME = mkdtempSync(join(tmpdir(), 'dbn-suite-vendored-'))
+after(() => rmSync(HOME, { recursive: true, force: true }))
+const foundSuite = findSuitePackage()
+assert.equal(foundSuite.ok, true, 'Suite engine ships with Nexus')
+const SUITE_ROOT = process.env.DSH_SUITE_ROOT || foundSuite.root
 const available = existsSync(join(SUITE_ROOT, 'package.json'))
+assert.equal(available, true, 'requested Suite test fixture exists')
 
 class Capture extends Writable {
   constructor() {
@@ -32,8 +36,9 @@ function plan(overrides = {}) {
     routeBase: '/dsh-boot-nexus',
     token: 'test-token',
     nonce: 'test-nonce',
-    act1: 'auto',
-    act2: 'auto',
+    // Pin the original two acts instead of reading the operator's saved choice.
+    act1: 'archive-warm',
+    act2: 'custom-mw4issgp',
     act2Ms: 3000,
     ...overrides,
   })

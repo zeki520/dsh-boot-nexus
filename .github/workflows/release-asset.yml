@@ -1,16 +1,15 @@
 name: release-asset
 
-# 本机网络到 uploads.github.com 不稳定（408 / TLS 握手失败），改由 GitHub 托管 runner
-# 打包并上传 Release 附件。tag 必须已经存在。
+# 手工备用流程：从已存在的 tag 重新构建并附加缺失资产。
+# 本轮正式发布使用已验收的本地 tarball；不得用重构建覆盖已发布字节。
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要附加安装包的 Release tag"
+        description: "已存在的精确 Release tag（必须等于 v + package.version）"
         required: true
-        default: "v0.6.2"
       node_version:
-        description: "打包用的 Node 版本（与发行说明里的校验值一致）"
+        description: "备用重构建使用的 Node 版本"
         required: true
         default: "24"
 
@@ -20,38 +19,73 @@ permissions:
 jobs:
   pack-and-upload:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
     steps:
+      - name: Validate exact SemVer tag
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const tag = process.env.RELEASE_TAG || ''
+          const number = '(?:0|[1-9][0-9]*)'
+          const pre = '(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+          const semver = new RegExp('^v' + number + '\\.' + number + '\\.' + number + '(?:-' + pre + '(?:\\.' + pre + ')*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$')
+          if (!semver.test(tag)) throw new Error('tag must be an exact v-prefixed SemVer')
+          NODE
+
       - name: Checkout tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: ${{ inputs.node_version }}
 
-      - name: Pack tarball
-        run: |
-          set -euo pipefail
-          node -v
-          npm -v
-          node -p "require('./package.json').version"
-          mkdir -p dist
-          npm pack --pack-destination dist
-          ls -l dist
-          TGZ=$(ls dist/*.tgz)
-          echo "TGZ=$TGZ"
-          sha256sum "$TGZ"
-          sha1sum "$TGZ"
-          openssl dgst -sha512 -binary "$TGZ" | openssl base64 -A; echo
-          stat -c '%s bytes' "$TGZ" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload asset to release
+      - name: Verify package version and existing Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TGZ=$(ls dist/*.tgz)
-          gh release upload "${{ inputs.tag }}" "$TGZ" --clobber
-          gh release view "${{ inputs.tag }}" --json assets --jq '.assets[] | "\(.name) \(.size) \(.state)"'
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          if [ "v$PACKAGE_VERSION" != "$RELEASE_TAG" ]; then
+            echo "tag/package.version mismatch: $RELEASE_TAG / $PACKAGE_VERSION" >&2
+            exit 1
+          fi
+          ACTUAL_TAG=$(gh release view "$RELEASE_TAG" --json tagName --jq .tagName)
+          test "$ACTUAL_TAG" = "$RELEASE_TAG"
+
+      - name: Pack backup tarball
+        run: |
+          set -euo pipefail
+          node -v
+          npm -v
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist
+          npm pack --pack-destination dist
+          TGZ="dist/dsh-boot-nexus-$PACKAGE_VERSION.tgz"
+          test -f "$TGZ"
+          sha256sum "$TGZ"
+          sha1sum "$TGZ"
+          openssl dgst -sha512 -binary "$TGZ" | openssl base64 -A
+          echo
+          stat -c '%s bytes' "$TGZ" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Manual backup rebuild; primary release uses the separately verified local bytes.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload missing asset without replacement
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          TGZ="dist/dsh-boot-nexus-$PACKAGE_VERSION.tgz"
+          test -f "$TGZ"
+          ASSET_NAME=$(basename "$TGZ")
+          ASSET_NAMES=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          if printf '%s\n' "$ASSET_NAMES" | grep -Fqx -- "$ASSET_NAME"; then
+            echo "Release asset already exists; preserve its bytes: $ASSET_NAME" >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" "$TGZ"
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[] | "\(.name) \(.size) \(.state)"'
