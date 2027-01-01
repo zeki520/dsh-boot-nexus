@@ -8,16 +8,18 @@
 
 <sub>[中文](README.md) · [English](README.en.md)</sub>
 
-[![version](https://img.shields.io/badge/version-0.9.2-7c8cff?style=flat-square)](package.json)
+[![version](https://img.shields.io/badge/version-0.10.0-7c8cff?style=flat-square)](package.json)
 [![license](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
 [![tests](https://img.shields.io/badge/tests-529%20pass%20%2F%201%20skip-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
 [![platform](https://img.shields.io/badge/DeepSeek%20Harness-plugin-8b5cf6?style=flat-square)](https://github.com/zeki520/dsh-boot-nexus)
 
 [Install](#install) · [Screenshots](#screenshots) · [Features](#features) · [Settings card](#settings-card) · [Configuration](#configuration) · [Build and test](#build-and-test) · [Credits](#credits) · [Changelog](CHANGELOG.md)
 
-<img src="docs/screenshots/settings-overview-090.png" width="880" alt="Nexus Studio settings card, overview">
+<img src="docs/screenshots/settings-overview-0100.png" width="880" alt="Nexus Studio settings card, overview">
 
 </div>
+
+**New in 0.10.0** · Choose a startup mode, adjust volume and preview the draft from Overview. Preview local media and drag a file into the library. [Download the plugin](https://github.com/zeki520/dsh-boot-nexus/releases/tag/v0.10.0)
 
 ---
 
@@ -31,9 +33,9 @@ nexus puts all three on one layer: one root node, one state machine, one clock, 
 
 ## Playback and timing
 
-<img src="docs/screenshots/settings-playback-090.png" width="910" alt="Playback and timing">
+<img src="docs/screenshots/settings-playback-0100.png" width="910" alt="Playback and timing">
 
-On desktop pointer devices the 0.9 settings card lays out on a 13px base with 44px hit targets; narrow panels fall back to a single column, and touch-first devices keep the larger scale.
+On desktop pointer devices the 0.10 settings card lays out on a 13px base with 44px hit targets; narrow panels fall back to a single column, and touch-first devices keep the larger scale.
 
 ## Install
 
@@ -136,7 +138,7 @@ __BOOT_NEXUS__.skip()     // preview() / dispose()
 
 ## Verification status
 
-This 0.9.2 run completed 530 full regression checks (529 pass / 0 fail / 1 skip), real rc.5 Cordis / WebServer / Connection composition and browser fixtures. Isolated CLI installation, final package identity and rollback evidence are recorded separately in the [release engineering report](docs/release-0.9.2/RELEASE-REPORT.md). Earlier desktop loading records from `0.9.0-rc.x` are historical evidence.
+The previous 0.9.2 run completed 530 full regression checks (529 pass / 0 fail / 1 skip), real rc.5 Cordis / WebServer / Connection composition and browser fixtures. Isolated CLI installation, final package identity and rollback evidence are recorded separately in the [release engineering report](docs/release-0.9.2/RELEASE-REPORT.md). Earlier desktop loading records from `0.9.0-rc.x` are historical evidence.
 
 Native desktop N01–N21 audio/visual and cold-start acceptance, plus actual three-arm CPU / GPU / RAM measurements, have not run in this batch; the current desktop profile keeps its previous installation. Historical music CAS findings concern an older adapter. The current owned/v2 protocol has a different fingerprint and passed nine targeted counterexamples in this audit; non-cooperating writers and sustained cross-renderer stress remain coverage boundaries. Use this release report for current evidence; the earlier [test matrix](docs/TEST_MATRIX.md), [real-environment acceptance](docs/REAL_ENV_ACCEPTANCE.md) and [performance record](docs/PERFORMANCE_BENCHMARK.md) preserve historical context.
 

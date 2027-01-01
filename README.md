@@ -8,16 +8,18 @@
 
 <sub>[中文](README.md) · [English](README.en.md)</sub>
 
-[![version](https://img.shields.io/badge/version-0.9.2-7c8cff?style=flat-square)](package.json)
+[![version](https://img.shields.io/badge/version-0.10.0-7c8cff?style=flat-square)](package.json)
 [![license](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](LICENSE)
 [![tests](https://img.shields.io/badge/tests-529%20pass%20%2F%201%20skip-3fb950?style=flat-square)](docs/TEST_MATRIX.md)
 [![platform](https://img.shields.io/badge/DeepSeek%20Harness-plugin-8b5cf6?style=flat-square)](https://github.com/zeki520/dsh-boot-nexus)
 
 [安装](#安装) · [截图](#截图) · [它能做什么](#它能做什么) · [设置卡](#设置卡) · [配置](#配置) · [构建与测试](#构建与测试) · [致谢](#致谢) · [更新日志](CHANGELOG.md)
 
-<img src="docs/screenshots/settings-overview-090.png" width="880" alt="Nexus Studio 设置卡 · 总览">
+<img src="docs/screenshots/settings-overview-0100.png" width="880" alt="Nexus Studio 设置卡 · 总览">
 
 </div>
+
+**0.10.0 新增** · 在总览选择启动模式、调节音量并预览草稿。素材库支持直接预览与单文件拖放导入。[下载插件](https://github.com/zeki520/dsh-boot-nexus/releases/tag/v0.10.0)
 
 ---
 
@@ -31,9 +33,9 @@ nexus 把三套引擎收进同一层：一个根节点、一个状态机、一�
 
 ## 播放与编排
 
-<img src="docs/screenshots/settings-playback-090.png" width="910" alt="播放与编排">
+<img src="docs/screenshots/settings-playback-0100.png" width="910" alt="播放与编排">
 
-0.9 设置卡在桌面指针设备上按 13px 基准、44px 点击区排版；窄容器自动切单列，触控优先设备保留更大尺度。
+0.10 设置卡在桌面指针设备上按 13px 基准、44px 点击区排版；窄容器自动切单列，触控优先设备保留更大尺度。
 
 ## 安装
 
@@ -109,7 +111,7 @@ npm run build       # 生成 lib/550c-engine.js 与 lib/runtime.js
 npm run test:package
 ```
 
-本次 0.9.2 结果见 [发布工程报告](docs/release-0.9.2/RELEASE-REPORT.md)，其中分别记录基线、修复回归、真实 rc.5 服务、浏览器和安装层证据。宿主集成测试须设置 `DSH_INSTALLED_ROOT` 指向真实 DSH 包根；浏览器测试须安装 `test/helpers/unified-card` 的测试依赖并将其 `node_modules` 设为 `NODE_PATH`。缺失夹具依赖会使测试失败，不能作为业务回归结论。
+上版 0.9.2 结果见 [发布工程报告](docs/release-0.9.2/RELEASE-REPORT.md)，其中分别记录基线、修复回归、真实 rc.5 服务、浏览器和安装层证据。宿主集成测试须设置 `DSH_INSTALLED_ROOT` 指向真实 DSH 包根；浏览器测试须安装 `test/helpers/unified-card` 的测试依赖并将其 `node_modules` 设为 `NODE_PATH`。缺失夹具依赖会使测试失败，不能作为业务回归结论。
 
 本轮基线含已跟踪的 CRLF 文件，空白检查使用下列单次参数，将行尾 CR 识别为换行的一部分；不改全局 Git 配置：
 
@@ -136,7 +138,7 @@ __BOOT_NEXUS__.skip()     // preview() / dispose()
 
 ## 验证状态
 
-本轮 0.9.2 已完成 530 项全量回归（529 pass / 0 fail / 1 skip）、真实 rc.5 Cordis / WebServer / Connection 服务和浏览器夹具验证；隔离 CLI 安装、最终包身份与回退结果分层记录在 [发布工程报告](docs/release-0.9.2/RELEASE-REPORT.md)。旧 `0.9.0-rc.x` 的桌面加载记录保留为历史，不替代本次原生验收。
+上版 0.9.2 已完成 530 项全量回归（529 pass / 0 fail / 1 skip）、真实 rc.5 Cordis / WebServer / Connection 服务和浏览器夹具验证；隔离 CLI 安装、最终包身份与回退结果分层记录在 [发布工程报告](docs/release-0.9.2/RELEASE-REPORT.md)。旧 `0.9.0-rc.x` 的桌面加载记录保留为历史，不替代本次原生验收。
 
 本轮尚未执行正式原生桌面 N01–N21 音画／冷启动和真实三臂 CPU / GPU / RAM 验收，当前 desktop profile 保持原安装。历史音乐 CAS 记录针对旧 adapter；当前 owned/v2 协议指纹不同，9 项针对性反例本轮通过，非协作外部写者与跨 renderer 长期压力仍属覆盖边界。最新证据与后续验收以本轮报告为准，旧 [测试矩阵](docs/TEST_MATRIX.md)、[真实环境验收](docs/REAL_ENV_ACCEPTANCE.md)、[性能记录](docs/PERFORMANCE_BENCHMARK.md) 保留历史上下文。
 

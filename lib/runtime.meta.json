@@ -1,7 +1,7 @@
 {
-  "version": "0.9.2",
-  "bytes": 87595,
-  "sha256": "159576e57128d99b90f011ce3b0c8827a61b826df6681a9a8e25b9235ab504c9",
+  "version": "0.10.0",
+  "bytes": 87597,
+  "sha256": "6090bcace2bdb897f7adb88edb72dc310c9127e40a39d5bc0dc2ac4c4318768f",
   "files": [
     "00-constants.js",
     "10-fsm.js",

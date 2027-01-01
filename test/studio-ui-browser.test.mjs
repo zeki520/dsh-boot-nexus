@@ -8,7 +8,7 @@ import { CONFIG_SCHEMA, DEFAULTS } from '../src/shared/config-schema.js'
 const require = createRequire(new URL('./helpers/unified-card/package.json', import.meta.url))
 const { chromium } = require('playwright')
 
-test('Studio uses actual React tabs with opaque themes, 44px controls, container layout and restored preview focus', { timeout: 60000 }, async () => {
+test('Studio uses actual React tabs with glass and reduced-transparency themes, 44px controls, container layout and restored preview focus', { timeout: 60000 }, async () => {
   const fixture = await startUnifiedCardFixture()
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, locale: 'zh-CN', reducedMotion: 'reduce' })
@@ -53,15 +53,32 @@ test('Studio uses actual React tabs with opaque themes, 44px controls, container
     assert.equal(await page.evaluate(() => window.__STUDIO_PREVIEW__.config.boot.holdMs), 4567)
     assert.deepEqual(await page.evaluate(() => ({ master: window.__STUDIO_PREVIEW__.config.audio.masterVolume, muted: window.__STUDIO_PREVIEW__.config.audio.muted })), { master: 0.5, muted: true })
     await page.getByRole('tab', { name: '高级与诊断', exact: true }).click()
+    const cdp = await context.newCDPSession(page)
+    const transparency = value => cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value }] })
     for (const theme of ['light', 'dark']) {
+      await transparency('no-preference')
       await page.getByLabel('编辑器主题', { exact: true }).selectOption(theme)
+      const glass = await page.locator('.dbn-cfg').evaluate(root => getComputedStyle(root).backgroundColor)
+      assert.match(glass, /0\.93\)$/, 'tinted glass keeps 93% surface opacity')
+      await transparency('reduce')
       const paints = await page.locator('.dbn-cfg').evaluate(root => ({ root: getComputedStyle(root).backgroundColor, toolbar: getComputedStyle(root.querySelector('.dbn-cfg-bar')).backgroundColor }))
       assert.equal(paints.root, theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(20, 27, 36)')
       assert.equal(paints.toolbar, paints.root, 'wallpaper never leaks into reading surfaces')
     }
+    await transparency('no-preference')
+    await page.getByRole('tab', { name: '总览' }).click()
+    await page.getByRole('button', { name: '随机播放' }).click()
+    await page.getByRole('button', { name: '视频与 Suite', exact: true }).click()
+    await page.getByRole('button', { name: '每天一次' }).click()
+    await page.getByRole('slider', { name: '快速调整总音量' }).press('End')
+    await page.getByRole('button', { name: '预览草稿' }).click()
+    await page.waitForFunction(() => window.__STUDIO_PREVIEW__.config.boot.mode === 'daily')
+    assert.equal(await page.evaluate(() => window.__STUDIO_PREVIEW__.config.boot.choice), 'random')
+    assert.equal(await page.evaluate(() => window.__STUDIO_PREVIEW__.config.audio.masterVolume), 1)
+    assert.equal(fixture.state.writes.length, 0)
     for (const width of [1180, 820, 390, 280]) {
       await page.evaluate(value => { document.querySelector('main').style.width = value + 'px'; document.querySelector('main').style.maxWidth = 'none' }, width)
-      for (const zone of ['总览', '播放与编排', '音频', '身份与品牌', '素材库', '屏保与壁纸', '高级与诊断']) {
+      for (const zone of ['总览', '播放与编排', '视觉与动效', '音频', '身份与品牌', '素材库', '屏保与壁纸', '高级与诊断']) {
         await page.getByRole('tab', { name: zone, exact: true }).click()
         const geometry = await page.locator('.dbn-cfg').evaluate(root => ({ width: root.clientWidth, scrollWidth: root.scrollWidth, bad: [...root.querySelectorAll('button,input,select,textarea')].filter(node => node.getClientRects().length && (node.getBoundingClientRect().height < 43.5 || node.getBoundingClientRect().width < 43.5)).map(node => node.outerHTML.slice(0, 100)) }))
         assert.ok(geometry.scrollWidth <= geometry.width + 1, zone + ' at ' + width + 'px has no horizontal overflow')

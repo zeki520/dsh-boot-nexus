@@ -999,7 +999,174 @@ window.__ModuleLoader__.load({
 @container studio (min-width:880px) {
  .dbn-cfg .dbn-cfg-field { grid-template-columns:96px minmax(0,1fr); }
 }
-@media (prefers-reduced-motion:reduce) { .dbn-cfg * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
+/* Nexus Studio: compact visual controls inside full-size hit areas. */
+.dbn-cfg[data-ui-theme] {
+  --dbn-line:color-mix(in srgb,var(--dbn-fg) 10%,transparent);
+  --dbn-line2:color-mix(in srgb,var(--dbn-fg) 15%,transparent);
+  --dbn-fill:color-mix(in srgb,var(--dbn-fg) 6%,transparent);
+  border-color:var(--dbn-line2); border-radius:18px; box-shadow:0 12px 38px #0002;
+}
+.dbn-cfg[data-ui-theme=dark] { --dbn-acc:#83ede9; }
+@supports (backdrop-filter:blur(1px)) {
+ @media (prefers-reduced-transparency:no-preference) {
+  .dbn-cfg[data-ui-theme] { background:color-mix(in srgb,var(--dbn-panel) 93%,transparent); backdrop-filter:blur(24px) saturate(110%); }
+ }
+}
+.dbn-cfg .dbn-brand,.dbn-cfg .dbn-studio-tab,.dbn-cfg .dbn-quick,.dbn-cfg .dbn-modes span { display:flex; align-items:center; gap:10px; }
+.dbn-cfg .dbn-brand { font:650 17px/24px 'Segoe UI',sans-serif; letter-spacing:-.4px; margin-right:4px; }
+.dbn-cfg .dbn-brand svg { color:var(--dbn-acc); }
+.dbn-cfg .dbn-cfg-bar { gap:5px; padding:8px 16px; }
+.dbn-cfg .dbn-cfg-btn { background:var(--dbn-fill); border-color:transparent; box-shadow:none; padding:0 12px; height:auto; min-height:44px; }
+.dbn-cfg .dbn-cfg-btn:hover { background:var(--dbn-hover); border-color:var(--dbn-line2); }
+.dbn-cfg .dbn-cfg-btn--primary,.dbn-cfg .dbn-cfg-btn--primary:hover { color:var(--dbn-panel); background:var(--dbn-acc); font-weight:650; padding-inline:19px; }
+.dbn-cfg .dbn-cfg-btn--ghost,.dbn-cfg .dbn-studio-panel-head .dbn-cfg-btn { background:transparent; color:var(--dbn-fg2); }
+.dbn-cfg .dbn-cfg-body { padding:12px 20px 18px; }
+.dbn-cfg .dbn-cfg-body > [data-dirty] { margin:0 0 8px; font-size:12px; }
+.dbn-cfg .dbn-cfg-body > [data-dirty=true] { color:var(--dbn-warn); }
+.dbn-cfg .dbn-rail { min-width:0; align-self:start; }
+.dbn-cfg .dbn-studio-search { margin:0 0 9px; grid-template-columns:minmax(0,1fr); gap:4px; }
+.dbn-cfg .dbn-studio-search-results button { white-space:normal; overflow-wrap:anywhere; padding:5px; height:auto; flex:none; }
+.dbn-cfg .dbn-studio-nav { border:0; background:transparent; gap:0; padding:0; }
+.dbn-cfg .dbn-studio-tab { justify-content:flex-start; border:0; }
+.dbn-cfg .dbn-studio-tab[aria-selected=true] { background:var(--dbn-acc-soft); color:var(--dbn-acc); }
+.dbn-cfg .dbn-studio-panel-head { margin:0 0 12px; }
+.dbn-cfg .dbn-studio-panel-head h3 { font-size:19px; letter-spacing:.3px; }
+.dbn-cfg .dbn-studio-panel-head .dbn-cfg-grid { display:block; }
+.dbn-cfg .dbn-studio-panel-head .dbn-cfg-field { display:flex; align-items:center; gap:10px; }
+.dbn-cfg .dbn-studio-panel-head .dbn-cfg-label { width:auto; }
+.dbn-cfg .dbn-cfg-sub { background:transparent; border:0; padding:0 0 14px; margin:0 0 10px; }
+.dbn-cfg .dbn-cfg-subtitle { color:var(--dbn-fg); font-size:14px; padding:0 0 10px; margin-bottom:9px; border-bottom:1px solid var(--dbn-line); }
+.dbn-cfg .dbn-cfg-grid { row-gap:5px; column-gap:18px; }
+.dbn-cfg .dbn-cfg-field { row-gap:0; }
+.dbn-cfg .dbn-cfg-field:focus-within { background:transparent; }
+.dbn-cfg .dbn-cfg-hint { margin:0 0 4px; font-size:12px; }
+.dbn-cfg .dbn-cfg-control:has(> .dbn-cfg-check) { justify-content:flex-end; }
+.dbn-cfg .dbn-cfg-input,.dbn-cfg .dbn-cfg-select { background:var(--dbn-fill); border-color:var(--dbn-line2); box-shadow:none; }
+.dbn-cfg .dbn-cfg-select { padding-right:32px; text-overflow:ellipsis; }
+.dbn-cfg .dbn-cfg-input:focus,.dbn-cfg .dbn-cfg-select:focus { border-color:var(--dbn-acc); }
+.dbn-cfg .dbn-cfg-select option { color:var(--dbn-fg); background:var(--dbn-panel); }
+.dbn-cfg .dbn-cfg-check,.dbn-cfg .dbn-cfg-check:checked { appearance:none; position:relative; width:44px; min-width:44px; height:44px; border:0; border-radius:8px; background:transparent; box-shadow:none; }
+.dbn-cfg .dbn-cfg-check::after { content:""; position:absolute; inset:12px 4px; background:var(--dbn-fg2); border-radius:12px; opacity:.68; }
+.dbn-cfg .dbn-cfg-check:checked::after { background:var(--dbn-acc); opacity:1; }
+.dbn-cfg .dbn-cfg-check::before,.dbn-cfg .dbn-cfg-check:checked::before { position:absolute; z-index:1; top:15px; left:7px; width:14px; height:14px; border-radius:50%; background:var(--dbn-panel); }
+.dbn-cfg .dbn-cfg-check:checked::before { transform:translateX(16px); }
+.dbn-cfg .dbn-cfg-range::-webkit-slider-thumb { background:var(--dbn-acc); border:none; box-shadow:none; width:14px; height:14px; margin-top:-5px; }
+.dbn-cfg .dbn-cfg-range::-webkit-slider-runnable-track { height:4px; background:linear-gradient(to right,var(--dbn-acc) var(--pct),var(--dbn-line2) var(--pct)); }
+.dbn-cfg .dbn-mix .dbn-cfg-grid { grid-template-columns:minmax(0,1fr); gap:0; }
+.dbn-cfg .dbn-mix .dbn-cfg-field:nth-child(2) { padding-bottom:7px; margin-bottom:7px; border-bottom:1px solid var(--dbn-line); border-radius:0; }
+.dbn-cfg .dbn-studio-identity { background:radial-gradient(ellipse at 90% 0,var(--dbn-acc-soft),transparent 80%),repeating-linear-gradient(120deg,var(--dbn-fill) 0 1px,transparent 1px 6px),var(--dbn-panel); border-color:var(--dbn-line2); min-width:0; }
+.dbn-cfg .dbn-studio-identity-text strong { font-size:18px; }
+.dbn-cfg .dbn-identity-editor .dbn-cfg-grid { grid-template-columns:minmax(0,1fr); }
+.dbn-cfg .dbn-tools,.dbn-cfg .dbn-diagnostics { margin:8px 0; border-block:1px solid var(--dbn-line); }
+.dbn-cfg :is(.dbn-tools,.dbn-diagnostics) summary { cursor:pointer; padding:12px 3px; color:var(--dbn-acc); }
+.dbn-cfg .dbn-studio-actions { gap:6px; align-items:center; margin:6px 0; }
+.dbn-cfg .dbn-studio-asset { border-color:var(--dbn-line); background:var(--dbn-fill); }
+.dbn-cfg .dbn-studio-asset:hover { border-color:var(--dbn-acc); }
+.dbn-cfg .dbn-studio-asset-thumb { border:0; }
+.dbn-cfg .dbn-studio-asset-grid[data-asset-view=grid] { grid-template-columns:repeat(auto-fill,minmax(min(100%,201px),1fr)); }
+.dbn-cfg .dbn-studio-asset-switches,.dbn-cfg .dbn-studio-asset-switches label { gap:3px; padding:0; justify-content:space-around; }
+.dbn-cfg .dbn-studio-asset-info { padding:10px 12px 2px; }
+.dbn-cfg .dbn-studio-asset-info p { margin:1px 0; }
+.dbn-cfg .dbn-studio-asset-filters { grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr)); gap:9px; }
+.dbn-cfg .dbn-studio-asset-filters .dbn-cfg-field { display:block; }
+.dbn-cfg .dbn-studio-asset-filters .dbn-cfg-label { font-size:12px; min-height:0; color:var(--dbn-fg2); }
+.dbn-cfg [data-mode] { --tone:#75ede9; }
+.dbn-cfg [data-mode=assets] { --tone:#86baff; }
+.dbn-cfg [data-mode=logo] { --tone:#c0acff; }
+.dbn-cfg [data-mode=shuffle] { --tone:#ffbe92; }
+.dbn-cfg .dbn-hero {
+  position:relative; isolation:isolate; overflow:hidden; padding:26px 5%; border-radius:14px;
+  background:radial-gradient(circle at 76% 45%,color-mix(in srgb,var(--tone) 34%,#08101e),transparent 36%),#07141f;
+  color:#f4fbff; box-shadow:inset 0 0 0 1px #ffffff15;
+}
+.dbn-cfg .dbn-hero:before { content:""; position:absolute; inset:0; background:radial-gradient(#ffffff40 .7px,transparent 1px) 0 0 / 17px 17px; mask-image:linear-gradient(90deg,transparent,#000); z-index:-2; }
+.dbn-cfg .dbn-hero small { color:var(--tone); font:600 11px/16px Consolas,monospace; letter-spacing:2px; }
+.dbn-cfg .dbn-hero strong { display:block; font:650 clamp(23px,5cqi,39px)/1.35 "Segoe UI","Microsoft YaHei",sans-serif; letter-spacing:-.6px; margin:7px 0 17px; }
+.dbn-cfg .dbn-hero .dbn-cfg-btn { background:#ffffff15; color:white; gap:8px; border-radius:30px; display:inline-flex; align-items:center; }
+.dbn-cfg .dbn-hero .dbn-cfg-btn:hover { background:#ffffff30; }
+.dbn-cfg .dbn-orbit { position:absolute; z-index:-1; width:34%; aspect-ratio:1; top:52%; left:75%; transform:translate(-50%,-50%) rotate(-23deg); border-radius:50%; border:1px solid var(--tone); color:var(--tone); background:radial-gradient(ellipse at 72% 18%,#ffffff19,transparent 48%),radial-gradient(circle at 35% 56%,#061320 18%,transparent); box-shadow:0 0 28px -7px currentColor,inset -6px 5px 20px -12px currentColor; }
+.dbn-cfg .dbn-orbit i,.dbn-cfg .dbn-orbit:before,.dbn-cfg .dbn-orbit:after { position:absolute; border:1px solid; border-radius:50%; content:""; inset:0 16%; opacity:.46; }
+.dbn-cfg .dbn-orbit i:nth-child(2) { inset:0 34%; }
+.dbn-cfg .dbn-orbit i:nth-child(3) { inset:34% 0; }
+.dbn-cfg .dbn-orbit:before { inset:31% -32%; opacity:.85; }
+.dbn-cfg .dbn-orbit:after { inset:-8%; border:2px dotted; }
+.dbn-cfg .dbn-modes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:14px 0 18px; }
+.dbn-cfg .dbn-modes button,.dbn-cfg .dbn-segments button { font:inherit; color:var(--dbn-fg); border:1px solid transparent; cursor:pointer; min-width:44px; min-height:44px; border-radius:8px; padding:6px 10px; background:var(--dbn-fill); }
+.dbn-cfg .dbn-modes button { position:relative; text-align:left; padding:12px; background:linear-gradient(130deg,color-mix(in srgb,var(--tone) 13%,transparent),transparent),var(--dbn-fill); }
+.dbn-cfg .dbn-modes span { flex-direction:column; align-items:flex-start; gap:9px; }
+.dbn-cfg .dbn-modes svg { color:color-mix(in srgb,var(--tone) 68%,var(--dbn-fg)); width:20px; height:20px; }
+.dbn-cfg .dbn-modes button > svg { position:absolute; right:9px; top:10px; color:var(--dbn-acc); }
+.dbn-cfg .dbn-modes button[aria-pressed=true],.dbn-cfg .dbn-modes button:hover { border-color:var(--dbn-acc); color:var(--dbn-acc); }
+.dbn-cfg .dbn-quick { border-top:1px solid var(--dbn-line); justify-content:space-between; flex-wrap:wrap; margin:0; padding:7px 0; min-height:58px; }
+.dbn-cfg .dbn-segments { display:flex; flex-wrap:wrap; gap:2px; }
+.dbn-cfg .dbn-segments button { background:transparent; color:var(--dbn-fg2); }
+.dbn-cfg .dbn-segments button:hover,.dbn-cfg .dbn-segments button[aria-pressed=true] { background:var(--dbn-acc-soft); color:var(--dbn-acc); }
+.dbn-cfg .dbn-quick .dbn-cfg-range { max-width:260px; margin-left:auto; flex:1; }
+@media (pointer:fine) {
+ .dbn-cfg .dbn-cfg-btn,.dbn-cfg .dbn-cfg-input:not(textarea),.dbn-cfg .dbn-cfg-select,.dbn-cfg .dbn-studio-tab,.dbn-cfg .dbn-segments button { border-block:5px solid transparent; background-clip:padding-box; border-radius:11px; }
+ .dbn-cfg .dbn-cfg-input:not(textarea),.dbn-cfg .dbn-cfg-select { border-inline:0; padding-block:0; }
+}
+@container studio (min-width:880px) {
+ .dbn-cfg .dbn-studio-layout { grid-template-columns:158px minmax(0,1fr); gap:23px; }
+ .dbn-cfg .dbn-rail { position:sticky; top:76px; max-height:calc(100vh - 96px); overflow:auto; padding:4px; }
+}
+@container studio-form (min-width:690px) {
+ .dbn-cfg .dbn-identity-editor { display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,49%); align-items:start; gap:18px; }
+ .dbn-cfg .dbn-identity-editor figure { position:sticky; top:85px; }
+ .dbn-cfg .dbn-identity-editor .dbn-studio-identity-body { grid-template-columns:88px minmax(0,1fr); }
+ .dbn-cfg .dbn-identity-editor .dbn-studio-photo { width:88px; height:88px; }
+ .dbn-cfg .dbn-identity-editor .dbn-studio-identity-body > :nth-child(3) { grid-column:1/-1; }
+}
+@container studio-form (max-width:560px) {
+ .dbn-cfg .dbn-modes { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .dbn-cfg .dbn-hero { padding:18px; }
+ .dbn-cfg .dbn-orbit { opacity:.55; }
+}
+@container studio (max-width:640px) {
+ .dbn-cfg .dbn-cfg-body { padding:10px; }
+ .dbn-cfg .dbn-cfg-bar { position:static; padding:10px; }
+ .dbn-cfg .dbn-studio-tab { padding:4px; gap:5px; font-size:12px; }
+ .dbn-cfg .dbn-brand { font-size:15px; }
+}
+.dbn-cfg .dbn-studio-tab[aria-selected=true] { border-color:transparent; background-clip:padding-box; }
+.dbn-cfg .dbn-studio-asset-grid>p { grid-column:1/-1; }
+.dbn-cfg .dbn-hero canvas { position:absolute; right:0; top:0; height:100%; width:62%; z-index:-1; mask-image:linear-gradient(90deg,transparent,#000 23%); }
+.dbn-cfg .dbn-hero[data-mode=assets] .dbn-orbit { border-radius:8px; width:27%; transform:translate(-50%,-50%) rotate(28deg); box-shadow:12px 12px 0 #86baff40,24px 24px 0 #86baff22; }
+.dbn-cfg .dbn-hero[data-mode=logo] .dbn-orbit { border-radius:22%; transform:translate(-50%,-50%) rotate(45deg); }
+.dbn-cfg .dbn-hero[data-mode=logo] .dbn-orbit i,.dbn-cfg .dbn-hero[data-mode=assets] .dbn-orbit i { inset:14%; border-radius:inherit; }
+.dbn-cfg .dbn-hero[data-mode=logo] .dbn-orbit i:nth-child(2),.dbn-cfg .dbn-hero[data-mode=assets] .dbn-orbit i:nth-child(2) { inset:25%; }
+.dbn-cfg .dbn-scene { display:flex; align-items:center; gap:12px; margin:0 0 17px; padding:12px; border-radius:12px; background:var(--dbn-fill); flex-wrap:wrap; }
+.dbn-cfg .dbn-scene strong { display:block; margin-bottom:4px; }
+.dbn-cfg .dbn-scene small { font-size:12px; color:var(--dbn-fg2); }
+.dbn-cfg .dbn-sample { width:94px; height:56px; background:#091725; border-radius:7px; overflow:hidden; }
+.dbn-cfg .dbn-sample span { display:grid; place-items:center; width:100%; height:100%; color:white; background:linear-gradient(125deg,#15474b,#328b94 65%,#6082b7); }
+.dbn-cfg .dbn-sample svg { width:24px; height:24px; }
+.dbn-cfg .dbn-step { flex:auto; min-width:0; overflow-wrap:anywhere; }
+.dbn-cfg .dbn-jump { display:flex; gap:5px; flex-wrap:wrap; margin:0 0 10px; }
+.dbn-cfg .dbn-jump button { font-size:12px; color:var(--dbn-fg2); padding-inline:9px; }
+.dbn-cfg .dbn-cfg-subtitle { scroll-margin-top:100px; }
+@container studio-form (min-width:570px) {
+ .dbn-cfg .dbn-cfg-field:has(> .dbn-cfg-control > .dbn-cfg-check) { grid-template-columns:1fr auto; }
+ .dbn-cfg .dbn-cfg-field:has(> .dbn-cfg-control > .dbn-cfg-check) .dbn-cfg-hint { grid-column:1/-1; }
+ .dbn-cfg [data-group="屏保"] .dbn-cfg-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container studio-form (max-width:480px) {
+ .dbn-cfg .dbn-hero canvas { opacity:.48; }
+ .dbn-cfg .dbn-cfg-field:has(> .dbn-cfg-control > .dbn-cfg-check) { grid-template-columns:minmax(0,1fr) auto; }
+}
+.dbn-cfg .dbn-studio-asset-thumb { position:relative; }
+.dbn-cfg .dbn-open-media { position:absolute; inset:0; display:grid; place-items:center; color:white; background:#0001; border:0; cursor:pointer; }
+.dbn-cfg .dbn-open-media:hover,.dbn-cfg .dbn-open-media:focus-visible { background:#0004; }
+.dbn-cfg .dbn-open-media svg { width:32px; height:32px; padding:7px; border-radius:50%; background:#0008; }
+.dbn-cfg .dbn-lightbox { background:var(--dbn-panel); color:var(--dbn-fg); border:1px solid var(--dbn-line2); padding:12px; border-radius:16px; width:min(900px,90vw); }
+.dbn-cfg .dbn-lightbox::backdrop { background:#02070ac9; }
+.dbn-cfg .dbn-lightbox :is(img,video) { display:block; width:100%; max-height:72vh; object-fit:contain; background:#000; }
+.dbn-cfg .dbn-lightbox header { display:flex; align-items:center; justify-content:space-between; overflow-wrap:anywhere; margin-bottom:8px; gap:10px; }
+.dbn-cfg .dbn-lightbox button { flex:none; }
+.dbn-cfg .dbn-drop { border:1px dashed var(--dbn-line2); padding:12px; margin:9px 0; border-radius:10px; color:var(--dbn-fg2); }
+.dbn-cfg .dbn-drop[data-over=true] { border-color:var(--dbn-acc); background:var(--dbn-acc-soft); }
+
+@media (prefers-reduced-motion:reduce) { .dbn-cfg .dbn-demo { display:none } .dbn-cfg * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 `
 
     var editorListeners = []
@@ -1034,8 +1201,8 @@ window.__ModuleLoader__.load({
         var result = { width: width, height: height, duration: duration, message: width + ' × ' + height + (Number.isFinite(duration) ? ' · ' + duration.toFixed(1) + ' 秒' : item.kind === 'video' ? ' · 时长未知' : '') }
         try {
           var canvas = document.createElement('canvas'), context = canvas.getContext('2d')
-          canvas.width = 160; canvas.height = 90
-          if (context && (item.kind !== 'video' || media.readyState >= 2)) { var ratio = Math.min(160 / width, 90 / height), w = width * ratio, h = height * ratio; context.fillStyle = '#141b24'; context.fillRect(0, 0, 160, 90); context.drawImage(media, (160 - w) / 2, (90 - h) / 2, w, h); result.thumbnail = canvas.toDataURL('image/jpeg', 0.72) }
+          canvas.width = 320; canvas.height = 180
+          if (context && (item.kind !== 'video' || media.readyState >= 2)) { var ratio = Math.min(canvas.width / width, canvas.height / height), w = width * ratio, h = height * ratio; context.fillStyle = '#141b24'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(media, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h); result.thumbnail = canvas.toDataURL('image/jpeg', 0.72) }
         } catch (failure) { result.message += ' · 缩略图未生成' }
         return result
       }
@@ -1046,8 +1213,18 @@ window.__ModuleLoader__.load({
         media.onerror = function () { finish({ message: '读取或解码失败 · 分辨率 / 时长未知' }) }
         if (item.kind === 'video') {
           media.preload = 'metadata'; media.muted = true; media.playsInline = true
-          media.onloadedmetadata = function () { var width = media.videoWidth, height = media.videoHeight; if (!width || !height || width * height > 67108864) { finish({ message: '尺寸未知或超过探测上限' }); return }; details = snapshot(width, height, media.duration); if (media.readyState >= 2) finish(details); else { try { media.currentTime = Math.min(1, Number.isFinite(media.duration) ? media.duration / 10 : 0) } catch (failure) { finish(details) } } }
-          media.onloadeddata = media.onseeked = function () { if (details) finish(snapshot(details.width, details.height, details.duration)) }
+          media.onloadedmetadata = function () {
+            var width = media.videoWidth, height = media.videoHeight
+            if (!width || !height || width * height > 67108864) { finish({ message: '尺寸未知或超过探测上限' }); return }
+            details = snapshot(width, height, media.duration)
+            // Skip the opening fade. Cap seeking for long local videos.
+            var target = Number.isFinite(media.duration) ? Math.min(5, media.duration * 0.46) : 0
+            if (!target && media.readyState >= 2) { finish(details); return }
+            try { media.currentTime = target } catch (failure) { finish(details) }
+          }
+          media.onloadeddata = media.onseeked = function () {
+            if (details && !media.seeking && media.readyState >= 2) finish(snapshot(details.width, details.height, details.duration))
+          }
         } else {
           media.onload = function () { var width = media.naturalWidth, height = media.naturalHeight; if (!width || !height || width * height > 67108864) finish({ message: '尺寸未知或超过探测上限' }); else finish(snapshot(width, height)) }
         }
@@ -1068,7 +1245,20 @@ window.__ModuleLoader__.load({
         else { check(); window.addEventListener('scroll', check, true); window.addEventListener('resize', check) }
         return function () { closed = true; if (observer) observer.disconnect(); else { window.removeEventListener('scroll', check, true); window.removeEventListener('resize', check) }; stop() }
       }, [props.active, props.cacheKey, props.metadata, props.queue])
-      return h('div', { ref: node, className: 'dbn-studio-asset-thumb', 'data-asset-probe': props.item.id, 'aria-label': props.item.name + ' 缩略图' }, props.metadata && props.metadata.thumbnail ? h('img', { src: props.metadata.thumbnail, width: 160, height: 90, alt: props.item.name + ' 的真实缩略图' }) : h('span', null, props.metadata ? props.metadata.message : props.item.status === 'available' ? '待可见时探测' : props.statusLabel))
+      var opened = React.useState(false), dialog = React.useRef(null)
+      var ready = props.metadata && props.metadata.thumbnail
+      React.useEffect(function () {
+        if (opened[0] && dialog.current && !dialog.current.open) dialog.current.showModal()
+        if (!props.active && opened[0]) opened[1](false)
+      }, [opened[0], props.active])
+      // A successful probe has already verified the local media URL and its cache key.
+      return h('div', { ref: node, className: 'dbn-studio-asset-thumb', 'data-asset-probe': props.item.id, 'aria-label': props.item.name + ' 缩略图' },
+        ready ? h('img', { src: props.metadata.thumbnail, width: 160, height: 90, alt: props.item.name + ' 的真实缩略图' }) : h('span', null, props.metadata ? props.metadata.message : props.item.status === 'available' ? '待可见时探测' : props.statusLabel),
+        ready ? h('button', { type: 'button', className: 'dbn-open-media', 'aria-label': '预览素材 ' + props.item.name, onClick: function () { opened[1](true) } },
+          h('svg', { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 }, h('path', { d: props.item.kind === 'video' ? 'M6 3l14 9-14 9z' : 'M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7' }))) : null,
+        ready && props.active && opened[0] ? h('dialog', { ref: dialog, className: 'dbn-lightbox', 'aria-label': props.item.name, onClose: function () { opened[1](false) } },
+          h('header', null, props.item.name, h('button', { className: 'dbn-cfg-btn', type: 'button', onClick: function () { dialog.current.close() } }, '关闭预览')),
+          props.item.kind === 'video' ? h('video', { controls: true, muted: true, playsInline: true, src: props.item.url, autoPlay: true }) : h('img', { src: props.item.url, alt: props.item.name })) : null)
     }
 
     function BootNexusCard() {
@@ -1183,7 +1373,7 @@ window.__ModuleLoader__.load({
       function nextId(prefix, key) { uid += 1; return instance.current + '-' + prefix + '-' + (key ? encodeURIComponent(key) : uid) }
       var descriptors = payload && payload.schema && payload.schema.fields || {}
       function focusId(id) {
-        var run = function () { if (!life.current.mounted) return; var node = document.getElementById(id); if (node && typeof node.focus === 'function') node.focus() }
+        var run = function () { if (!life.current.mounted) return; var node = document.getElementById(id); if (node && node.closest) { var folded = node.closest('details'); if (folded) folded.open = true }; if (node && typeof node.focus === 'function') node.focus() }
         if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(run)
         else window.setTimeout(run, 0)
       }
@@ -1357,7 +1547,7 @@ window.__ModuleLoader__.load({
           return response.json().then(function (body) { if (!response.ok) throw new Error(body.error || ('HTTP ' + response.status)); return body })
         }).then(function (body) {
           if (!life.current.mounted || life.current.libraryEpoch !== epoch) return false
-          acceptLibrary(body); setLibraryMessage(rescan ? '扫描完成；素材启用草稿保持不变。' : '库存已读取；启用偏好在保存后生效。'); return true
+          acceptLibrary(body); setLibraryMessage(rescan ? '扫描完成；素材启用草稿保持不变。' : ''); return true
         }).catch(function (failure) {
           if (life.current.mounted && life.current.libraryEpoch === epoch && failure.name !== 'AbortError') { setLibraryError('素材库存读取失败：' + String(failure.message || failure)); setLibraryMessage('') }
           return false
@@ -1413,6 +1603,7 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'dbn-cfg' },
           h('style', { key: 'dbn-cfg-css' }, CFG_CSS),
           h('div', { className: 'dbn-cfg-bar' },
+        h('strong', { className: 'dbn-brand' }, studioIcon('logo'), 'Nexus Studio'),
             h('span', { className: 'dbn-cfg-pill' }, status === 'loading' ? '读取中…' : '配置不可用')),
           error ? h('p', { className: 'dbn-cfg-note dbn-cfg-loading', role: 'alert' }, error) : null)
       }
@@ -1881,20 +2072,33 @@ window.__ModuleLoader__.load({
         function tool(label, action, disabled) { return h('button', { type: 'button', className: 'dbn-cfg-btn', disabled: disabled, onClick: action }, label) }
         var statusNames = { available: '可用', missing: '缺失', unsupported: '格式不支持', blocked: '访问阻断', unknown: '库存待刷新' }
         return h('section', { className: 'dbn-cfg-sub dbn-studio-assets', 'aria-label': '片头与屏保素材库' },
-          h('h4', { className: 'dbn-cfg-subtitle' }, '片头与屏保素材库'),
-          h('p', { className: 'dbn-cfg-note' }, '导入和扫描立即更新本机素材库。选择、启用和批量操作只修改草稿；保存后生效。缩略图和媒体信息仅在可见时读取，同时最多两项。'),
+          h('h4', { className: 'dbn-sr' }, '片头与屏保素材库'),
+          h('p', { className: 'dbn-cfg-note' }, '导入和扫描立即更新本机素材库，启用与停用在保存后生效。'),
           h('div', { className: 'dbn-studio-actions' }, tool('刷新素材库', function () { return readAssets(false) }, !!libraryBusy), tool('重新扫描目录', function () { return readAssets(true) }, !!libraryBusy)),
           h('div', { className: 'dbn-cfg-grid dbn-studio-asset-filters' },
-            descriptors['media.avoidRepeat'] && cfg.media && typeof cfg.media.avoidRepeat === 'boolean' ? switchField('避免连续重复（随机选择）', cfg.media.avoidRepeat, checkbox(['media', 'avoidRepeat']), '仅对随机选取的片头和屏保生效；固定选择保持原样，保存前只修改草稿。') : null,
             field('素材搜索', h('input', { 'data-path': 'assets.search', type: 'search', value: assetSearch, placeholder: '文件名、ID 或 MIME', onChange: function (event) { setAssetSearch(event.target.value) } }), ''),
             filter('素材来源', 'pool', assetPool, setAssetPool, [['all', '所有来源'], ['clips', '片头'], ['savers', '屏保']]),
-            filter('素材类型', 'kind', assetKind, setAssetKind, [['all', '所有类型'], ['video', '视频'], ['image', '图片']]),
             filter('素材状态', 'status', assetFilter, setAssetFilter, [['all', '所有状态'], ['enabled', '草稿已启用'], ['disabled', '草稿已停用'], ['available', '可用'], ['missing', '缺失'], ['unsupported', '格式不支持'], ['blocked', '访问阻断'], ['duplicate', '重复']]),
+            filter('素材视图', 'view', assetView, setAssetView, [['grid', '网格'], ['list', '列表']])),
+          h('details', { className: 'dbn-tools' },
+            h('summary', null, '导入素材与更多筛选' + (assetKind !== 'all' || assetSort !== 'name' ? ' · 已调整' : '')),
+            capability && limits ? h('div', { className: 'dbn-drop',
+              onDragOver: function (event) { event.preventDefault(); event.currentTarget.dataset.over = 'true' },
+              onDragLeave: function (event) { delete event.currentTarget.dataset.over },
+              onDrop: function (event) {
+                event.preventDefault(); event.stopPropagation(); delete event.currentTarget.dataset.over
+                var files = event.dataTransfer.files
+                if (files.length !== 1) { setLibraryError('每次请拖入一个文件。'); return }
+                return importAsset(files[0])
+              }
+            }, '拖入一个文件，立即导入' + (assetTarget === 'clips' ? '片头' : '屏保') + '素材库') : null,
+            h('div', { className: 'dbn-cfg-grid' },
+              filter('素材类型', 'kind', assetKind, setAssetKind, [['all', '所有类型'], ['video', '视频'], ['image', '图片']]),
             filter('素材排序', 'sort', assetSort, setAssetSort, [['name', '名称'], ['size-desc', '文件大小 · 从大到小'], ['modified-desc', '修改时间 · 从新到旧']]),
-            filter('素材视图', 'view', assetView, setAssetView, [['grid', '网格'], ['list', '列表']]),
+            descriptors['media.avoidRepeat'] && cfg.media && typeof cfg.media.avoidRepeat === 'boolean' ? switchField('避免连续重复（随机选择）', cfg.media.avoidRepeat, checkbox(['media', 'avoidRepeat']), '仅对随机选取的片头和屏保生效；固定选择保持原样，保存前只修改草稿。') : null,
             filter('导入目标', 'target', assetTarget, setAssetTarget, [['clips', '片头'], ['savers', '屏保']]),
-            field('导入片头或屏保', h('input', { 'data-path': 'assets.import', type: 'file', accept: '.mp4,.m4v,.webm,.mov,.png,.jpg,.jpeg,.webp,.gif,.avif', disabled: !capability || !!libraryBusy || !limits, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; return importAsset(file) } }), !capability ? '宿主未开放素材导入。' : limits ? '单文件 ' + formatBytes(limits.fileBytes) + '；每池 ' + limits.poolFiles + ' 项；总容量 ' + formatBytes(limits.totalBytes) + '。' : '读取库存后显示实际导入上限。')),
-          h('p', { className: 'dbn-cfg-note', role: 'status' }, libraryMessage),
+            field('导入片头或屏保', h('input', { 'data-path': 'assets.import', type: 'file', accept: '.mp4,.m4v,.webm,.mov,.png,.jpg,.jpeg,.webp,.gif,.avif', disabled: !capability || !!libraryBusy || !limits, onChange: function (event) { var file = event.target.files[0]; event.target.value = ''; return importAsset(file) } }), !capability ? '宿主未开放素材导入。' : limits ? '单文件 ' + formatBytes(limits.fileBytes) + '；每池 ' + limits.poolFiles + ' 项；总容量 ' + formatBytes(limits.totalBytes) + '。' : '读取库存后显示实际导入上限。'))),
+          libraryMessage ? h('p', { className: 'dbn-cfg-note', role: 'status' }, libraryMessage) : null,
           libraryError ? h('p', { className: 'dbn-cfg-note', role: 'alert', 'data-tone': 'error' }, libraryError) : null,
           assetLibrary && assetLibrary.warnings && assetLibrary.warnings.length ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'warn' }, assetLibrary.warnings.join('；')) : null,
           h('div', { className: 'dbn-studio-actions' }, h('span', { role: 'status' }, items.length + ' 项结果 · 已选 ' + assetSelection.length + ' 项'), tool('全选当前结果', function () { setAssetSelection(function (previous) { return Array.from(new Set(previous.concat(items.filter(function (item) { return item.status === 'available' || item.status === 'unknown' }).map(function (item) { return item.pool + '/' + item.id })))) }) }, !items.length), tool('清空选择', function () { setAssetSelection([]) }, !assetSelection.length), tool('批量启用', function () { batchAssets(true) }, !assetSelection.length), tool('批量停用', function () { batchAssets(false) }, !assetSelection.length)),
@@ -1903,7 +2107,7 @@ window.__ModuleLoader__.load({
             var available = item.status === 'available' || item.status === 'unknown', metadata = assetMetadata[key + '@' + item.modifiedAt + '@' + item.url]
             return h('article', { key: key, className: 'dbn-studio-asset', 'data-asset-id': item.id },
               h(AssetThumbnail, { item: item, metadata: metadata, cacheKey: key + '@' + item.modifiedAt + '@' + item.url, statusLabel: statusNames[item.status], active: activeZone === 'assets' && open, queue: assetProbeQueue.current, receive: function (cacheKey, result) { if (life.current.mounted) setAssetMetadata(function (previous) { var next = Object.assign({}, previous); next[cacheKey] = result; return next }) } }),
-              h('div', { className: 'dbn-studio-asset-info' }, h('h5', { title: item.name }, item.name), h('p', null, (item.pool === 'clips' ? '片头' : '屏保') + ' · ' + (item.mime || item.kind || '类型未知')), h('p', null, formatBytes(item.size) + ' · ' + statusNames[item.status] + (item.duplicateOf ? ' · 重复：' + item.duplicateOf : '')), h('p', { className: 'dbn-studio-asset-codec', title: '文件头或容器内的编码声明，不代表当前浏览器的解码支持。' }, typeof item.codec === 'string' && item.codec.trim() ? '编码：' + item.codec.trim() + (item.codecSource === 'image-header' ? '（图像头部声明）' : '（容器声明）') : '编码未知'), h('p', { className: 'dbn-studio-asset-meta' }, metadata ? metadata.message : '分辨率 / 时长：待探测'), item.modifiedAt ? h('time', { dateTime: new Date(item.modifiedAt).toISOString() }, '修改于 ' + new Date(item.modifiedAt).toLocaleString()) : null),
+              h('div', { className: 'dbn-studio-asset-info' }, h('h5', { title: item.name + (item.modifiedAt ? ' · 修改于 ' + new Date(item.modifiedAt).toLocaleString() : '') }, item.name), h('p', { title: item.mime || item.kind }, (item.pool === 'clips' ? '片头' : '屏保') + ' · ' + formatBytes(item.size) + ' · ' + statusNames[item.status] + (item.duplicateOf ? ' · 重复：' + item.duplicateOf : '')), h('p', { className: 'dbn-studio-asset-codec', title: '文件头或容器内的编码声明，不代表当前浏览器的解码支持。' }, typeof item.codec === 'string' && item.codec.trim() ? '编码：' + item.codec.trim() + (item.codecSource === 'image-header' ? '（图像头部声明）' : '（容器声明）') : '编码未知'), h('p', { className: 'dbn-studio-asset-meta' }, metadata ? metadata.message : '分辨率 / 时长：待探测')),
               h('div', { className: 'dbn-studio-asset-switches' }, h('label', null, h('input', { type: 'checkbox', className: 'dbn-cfg-check', 'aria-label': '选择素材 ' + item.name, checked: assetSelection.indexOf(key) >= 0, disabled: !available, onChange: function (event) { var checked = event.target.checked; setAssetSelection(function (previous) { return checked ? Array.from(new Set(previous.concat(key))) : previous.filter(function (selected) { return selected !== key }) }) } }), '选择'), h('label', null, h('input', { type: 'checkbox', className: 'dbn-cfg-check', 'aria-label': '启用素材 ' + item.name, checked: enabled, disabled: !available, onChange: function (event) { toggleDisabled(preferenceKey, item.id, event.target.checked) } }), '草稿启用')))
           }) : h('p', { className: 'dbn-cfg-note' }, libraryBusy ? '正在读取…' : '没有匹配素材。可调整筛选，或导入后扫描。')))
       }
@@ -1960,6 +2164,7 @@ window.__ModuleLoader__.load({
       var dirty = !!baseline && (!sameDraft(draft, baseline.config) || !sameDraft(enginePreferences(engineDraft), enginePreferences(baseline.engine)))
       var busy = status === 'saving' || assetBusy
       var header = h('div', { className: 'dbn-cfg-bar' },
+        h('strong', { className: 'dbn-brand' }, studioIcon('logo'), 'Nexus Studio'),
         h('span', {
           className: 'dbn-cfg-pill',
           'data-on': cfg.enabled ? 'true' : 'false',
@@ -2029,7 +2234,7 @@ section('片头', [
               h('option', { value: 'session' }, '每个会话一次'),
               h('option', { value: 'daily' }, '每天一次'),
               h('option', { value: 'always' }, '每次启动')),
-              'session 依赖 sessionStorage；daily 依赖 localStorage 的本地日期。'),
+              '每天一次按本机日期计算。'),
               field('启动方式', h('select', {
                 value: cfg.boot.choice,
                 onChange: select(['boot', 'choice']),
@@ -2039,7 +2244,7 @@ section('片头', [
               h('option', { value: 'suite' }, '只播 suite（原版引擎）'),
               h('option', { value: '550c' }, '只播 550C / UEG（原版引擎）'),
               h('option', { value: 'random-all' }, '随机：视频、suite、550C 三选一')),
-              '原随机保持视频与 suite 各半；三选一时每个引擎各占 1/3。三种引擎均在本页配置，统一保存。'),
+              '随机模式下，各候选引擎的播放概率相同。'),
               field('suite 第一幕', (function () {
                 var options = [h('option', { key: 'auto', value: 'auto' }, '跟随 suite 配置（auto）')]
                 var list = (payload && payload.suiteTemplates) || []
@@ -2116,7 +2321,7 @@ section('片头', [
               field('显示跳过提示', h('input', {
                 type: 'checkbox', className: 'dbn-cfg-check', checked: cfg.boot.showHint, disabled: true,
                 onChange: checkbox(['boot', 'showHint']),
-              }), '启动画面保持静默，不显示跳过文字提示。'),
+              }), '当前版本固定隐藏跳过提示，保留原有偏好。'),
               field('提示延迟 (ms)', h('input', {
                 type: 'number', min: 3000, max: 60000, step: 500, disabled: true,
                 value: cfg.boot.hintAfterMs, onChange: number(['boot', 'hintAfterMs']),
@@ -2341,29 +2546,132 @@ section('片头', [
             qr || h('p', { className: 'dbn-cfg-note' }, '生成二维码后显示真实位矩阵。')),
           h('p', { className: 'dbn-cfg-note' }, '静态身份草稿；完整演出使用“预览 UEG”。'))
       }
+      function drawGlobe(node) {
+        if (!node || node.dataset.ready) return
+        var ctx = node.getContext('2d')
+        if (!ctx) return
+        node.dataset.ready = 'yes'
+        ctx.translate(480, 190)
+        ctx.rotate(-0.32)
+        var radius = 224, seed = 40
+        function random() { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
+        function ellipse(y, a, b, color) {
+          ctx.strokeStyle = color
+          ctx.beginPath()
+          ctx.ellipse(0, y, a, b, 0, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        var light = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.4)
+        light.addColorStop(0, '#071828')
+        light.addColorStop(0.62, '#0a2d3c')
+        light.addColorStop(0.71, '#247180')
+        light.addColorStop(1, 'transparent')
+        ctx.fillStyle = light
+        ctx.fillRect(-400, -400, 800, 800)
+        for (var j = -11; j <= 11; j++) {
+          var latitude = j / 12, arc = Math.sqrt(1 - latitude * latitude) * radius
+          ellipse(latitude * radius * 0.97, arc, arc * 0.24, '#81f3ff5a')
+          if (j > 0) ellipse(0, j / 12 * radius, radius, '#81f3ff57')
+        }
+        ctx.fillStyle = '#b7fffaad'
+        for (var k = 0; k < 9500; k++) {
+          var a = random() * Math.PI, t = random() * Math.PI
+          var x = Math.cos(a) * Math.sin(t), y = Math.cos(t), z = Math.sin(t) * Math.sin(a)
+          if (Math.sin(9*x + 2*y) + Math.cos(13*y + 3*x) + Math.sin(16*z + 4*x) + 0.7*Math.cos(29*x - 33*y) + random() > 1.35) ctx.fillRect(x*radius, y*radius, 2, 2)
+        }
+        ellipse(0, radius, radius, '#bcffff')
+        ellipse(0, 392, 88, '#aeffff')
+        ellipse(0, 405, 96, '#8dfbff77')
+        ctx.setLineDash([2, 8])
+        ctx.lineWidth = 4
+        ellipse(0, 249, 249, '#94ffff88')
+      }
+
+      function sceneView(saver) {
+        var effects = { dissolve: '叠化', flash: '闪白', glitch: '故障', scanline: '扫描线', slide: '滑动', iris: '光圈', black: '黑场', none: '无' }
+        var entry = suiteCfg.transitionIn || 'dissolve'
+        var wall = cfg.wallpaper || {}
+        var title = saver ? (cfg.saver.enabled ? '空闲 ' + (cfg.saver.idleMs / 1000) + ' 秒后启动屏保' : '屏保已关闭') : 'Suite · 第一幕入场'
+        var text = saver ? (wall.enabled ? '壁纸不透明度 ' + Math.round(wall.opacity * 100) + '% · 示意图' : '壁纸已关闭') : (effects[entry] || '跟随模板') + ' · 转场示意'
+        function demonstrate(event) {
+          var sample = event.currentTarget.parentNode.querySelector('.dbn-sample span')
+          if (!sample.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return
+          var slide = { left: '100%,0', right: '-100%,0', up: '0,100%', down: '0,-100%' }
+          var from = { dissolve: { opacity: 0 }, slide: { transform: 'translate(' + (slide[suiteCfg.transitionDir] || slide.left) + ')' }, flash: { filter: 'brightness(2)' }, black: { filter: 'brightness(0)' }, glitch: { transform: 'skewX(28deg)', filter: 'hue-rotate(160deg)' }, iris: { clipPath: 'circle(0%)' }, scanline: { clipPath: 'inset(0 0 100% 0)' } }
+          if (from[entry]) sample.animate([from[entry], { opacity: 1, transform: 'none', clipPath: entry === 'iris' ? 'circle(80%)' : 'inset(0)', filter: 'none' }], { duration: Math.max(350, Number(suiteCfg.transitionMs) || 650), easing: 'ease-out' })
+        }
+        return h('div', { className: 'dbn-scene' },
+          h('div', { className: 'dbn-sample', 'aria-hidden': true }, h('span', { style: saver ? { opacity: wall.enabled ? wall.opacity : 0.3 } : undefined }, studioIcon(saver ? 'saver' : 'logo'))),
+          h('div', { className: 'dbn-step' }, h('strong', null, title), h('small', null, text)),
+          saver ? actionButton('管理素材', function () { activateZone('assets'); focusId(instance.current + '-tab-assets') }) :
+            h('button', { type: 'button', className: 'dbn-cfg-btn dbn-demo', onClick: demonstrate, disabled: entry === 'none' }, '演示入场'))
+      }
+
+      function studioIcon(key) {
+        var icons = {
+          logo: 'M2 8l10-6 10 6-10 6z M2 12l10 6 10-6 M2 16l10 6 10-6',
+          overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+          playback: 'M6 3l14 9-14 9z', visual: 'M12 2l2.6 7.4L22 12l-7.4 2.5L12 22l-2.5-7.5L2 12l7.5-2.6z',
+          audio: 'M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4',
+          identity: 'M2 5h20v14H2z M6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M5 16q3-5 6 0 M14 10h5m-5 4h4',
+          assets: 'M3 4h18v16H3z M3 17l6-7 5 6 3-4 4 5 M14 8h1',
+          saver: 'M2 4h20v13H2z M8 21h8m-4-4v4',
+          advanced: 'M3 6h5m4 0h9M3 12h12m4 0h2M3 18h2m4 0h12M8 4v4h4V4z M15 10v4h4v-4z M5 16v4h4v-4z',
+          shuffle: 'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3l4-4m4-5 3-3h4m-3-3 3 3-3 3',
+          check: 'M4 12l5 5 11-11'
+        }
+        return h('svg', { width: key === 'logo' ? 23 : 16, height: key === 'logo' ? 23 : 16, viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: icons[key] }))
+      }
+
       function overviewView() {
-        var engineNames = { random: 'Animation / Suite · 各 50%', clip: 'Animation · 视频片头', suite: 'Suite · 原版双幕', '550c': '550C / UEG · 原版', 'random-all': 'Animation / Suite / 550C · 各 1/3' }
-        var frequency = { session: '每个会话一次', daily: '每天一次', always: '每次启动' }
-        var enabledClips = media.clips.filter(function (item) { return (cfg.media.disabledClips || []).indexOf(item.id) < 0 }).length
-        var enabledSavers = media.savers.filter(function (item) { return (cfg.media.disabledSavers || []).indexOf(item.id) < 0 }).length
-        var runtime = window.__BOOT_NEXUS__, current = runtime && runtime.plan
-        var cards = [
-          ['播放与编排', 'playback', engineNames[cfg.boot.choice] || cfg.boot.choice, frequency[cfg.boot.mode] || cfg.boot.mode],
-          ['素材库', 'assets', enabledClips + ' 个片头 / ' + enabledSavers + ' 个屏保', '当前草稿已启用素材'],
-          ['音频', 'audio', 'Animation ' + (cfg.boot.sound ? '开' : '关') + ' · Suite ' + (suiteCfg.bgmEnabled ? '开' : '关') + ' · 550C ' + (engineDraft && engineDraft.bgm.enabled ? '开' : '关'), '屏保声音' + (cfg.saver.sound ? '开启' : '关闭')],
-          ['身份与品牌', 'identity', engineDraft && engineDraft.user || '默认身份', suiteCfg.identity || 'Suite 默认身份'],
+        var choice = cfg.boot.choice, random = choice === 'random' || choice === 'random-all'
+        var modes = [
+          ['clip', '视频片头', 'VIDEO INTRO', 'assets'],
+          ['suite', 'Suite 冷启动', 'BOOT SEQUENCE', 'logo'],
+          ['550c', '550C / UEG', 'SYSTEM ACCESS', 'identity'],
+          [random ? choice : 'random-all', '随机播放', 'SHUFFLE', 'shuffle']
         ]
+        var mode = modes.find(function (entry) { return entry[0] === choice }) || modes[0]
+        function options(label, key, pairs) {
+          return h('div', { className: 'dbn-quick', role: 'group', 'aria-label': label }, h('span', null, label),
+            h('div', { className: 'dbn-segments' }, pairs.map(function (pair) {
+              return h('button', { type: 'button', key: pair[0], 'aria-pressed': cfg.boot[key] === pair[0], disabled: busy,
+                onClick: function () { if (cfg.boot[key] !== pair[0]) update(['boot', key], pair[0]) } }, pair[1])
+            })))
+        }
         return h('div', { className: 'dbn-studio-overview', 'data-overview': true },
-          h('p', { className: 'dbn-studio-intro' }, '安排一次属于你的启动。保留三套原版演出，所有偏好在这张卡片内完成。'),
-          h('div', { className: 'dbn-studio-summary-grid' }, cards.map(function (card) { return h('button', { key: card[1], type: 'button', className: 'dbn-studio-summary', 'aria-label': '查看' + card[0], onClick: function () { activateZone(card[1]); focusId(instance.current + '-tab-' + card[1]) } }, h('span', null, card[0]), h('strong', null, card[2]), h('small', null, card[3])) })),
-          h('div', { className: 'dbn-studio-states' }, h('p', null, '草稿：' + (dirty ? '有未保存修改' : '与保存基线一致')), h('p', null, '保存基线：' + (baseline && baseline.digest ? String(baseline.digest).slice(0, 12) : '宿主未返回摘要')), h('p', null, '运行态：' + (runtime ? (runtime.state || runtime.phase || '已加载') : '尚未加载') + (current && current.boot ? ' · ' + (engineNames[current.boot.choice] || current.boot.choice || current.boot.mode || '') : '；当前页面没有演出计划'))))
+          h('div', { className: 'dbn-hero', 'data-mode': mode[3] },
+            mode[0] === '550c' && activeZone === 'overview' ? h('canvas', { width: 820, height: 380, ref: drawGlobe, 'aria-hidden': true }) : h('div', { className: 'dbn-orbit', 'aria-hidden': true }, h('i'), h('i'), h('i')),
+            h('small', null, mode[2]), h('strong', null, mode[1]),
+            h('button', { className: 'dbn-cfg-btn', type: 'button', disabled: busy, onClick: function () { return preview() } }, studioIcon('playback'), '预览草稿')),
+          h('div', { className: 'dbn-modes', role: 'group', 'aria-label': '选择启动模式' }, modes.map(function (entry) {
+            var active = entry[0] === choice
+            return h('button', { key: entry[3], type: 'button', 'data-mode': entry[3], 'aria-pressed': active, disabled: busy,
+              onClick: function () { if (!active) update(['boot', 'choice'], entry[0]) } },
+              h('span', null, studioIcon(entry[3]), entry[1]), active ? studioIcon('check') : null)
+          })),
+          random ? options('随机范围', 'choice', [['random', '视频与 Suite'], ['random-all', '全部三种']]) : null,
+          options('播放频率', 'mode', [['always', '每次启动'], ['session', '每个会话'], ['daily', '每天一次']]),
+          cfg.audio && descriptors['audio.masterVolume'] && typeof cfg.audio.masterVolume === 'number' ?
+            h('label', { className: 'dbn-quick' }, '总音量', h('input', { type: 'range', className: 'dbn-cfg-range', min: 0, max: 1, step: 0.05,
+              'aria-label': '快速调整总音量', disabled: busy, value: cfg.audio.masterVolume, onChange: number(['audio', 'masterVolume']),
+              style: { '--pct': Math.round(cfg.audio.masterVolume * 100) + '%' } }), h('span', { className: 'dbn-cfg-value' }, cfg.audio.muted ? '已静音' : Math.round(cfg.audio.masterVolume * 100) + '%')) : null)
+      }
+
+      function runtimeView() {
+        var runtime = window.__BOOT_NEXUS__, plan = runtime && runtime.plan
+        return h('details', { className: 'dbn-diagnostics' }, h('summary', null, '运行状态与配置摘要'),
+          h('div', { className: 'dbn-studio-states' },
+            h('p', null, '草稿：' + (dirty ? '有未保存修改' : '与保存基线一致')),
+            h('p', null, '保存基线：' + (baseline && baseline.digest ? String(baseline.digest).slice(0, 12) : '宿主未返回摘要')),
+            h('p', null, '运行态：' + (runtime ? runtime.state || runtime.phase || '已加载' : '尚未加载') + (plan && plan.boot ? ' · ' + (plan.boot.choice || plan.boot.mode || '') : ''))))
       }
       function audioMixerView() {
         var fields = [['masterVolume', '总音量倍率'], ['muted', '全局静音'], ['videoVolume', '视频音量倍率'], ['suiteVolume', 'Suite 音量倍率'], ['musicVolume', '音乐音量倍率'], ['voiceVolume', '语音音量倍率'], ['effectsVolume', '音效音量倍率']]
         var declared = fields.filter(function (pair) { return descriptors['audio.' + pair[0]] && cfg.audio && cfg.audio[pair[0]] !== undefined })
         if (!declared.length) return h('p', { className: 'dbn-cfg-note' }, '当前宿主尚未声明统一音频倍率，原版声音偏好仍可独立编辑。')
-        return h('section', { className: 'dbn-cfg-sub', 'aria-label': '统一音频混音' }, h('h4', { className: 'dbn-cfg-subtitle' }, '统一音频混音'),
-          h('p', { className: 'dbn-cfg-note' }, '原版音量 × 分组倍率 × 总音量倍率；默认 100% 保留 Animation / Suite / 550C 各自原始音量。全局静音只在播放时生效，未保存的倍率也用于临时预览和曲目试听。'),
+        return h('section', { className: 'dbn-cfg-sub dbn-mix', 'aria-label': '统一音频混音' }, h('h4', { className: 'dbn-cfg-subtitle' }, '统一音频混音'),
+          h('p', { className: 'dbn-cfg-note' }, '100% 保持原音量。预览与试听使用当前草稿，静音不会改动各组音量。'),
           h('div', { className: 'dbn-cfg-grid' }, declared.map(function (pair) { return pair[0] === 'muted' ? switchField(pair[1], cfg.audio[pair[0]], checkbox(['audio', pair[0]])) : sliderField(pair[1], cfg.audio[pair[0]], ['audio', pair[0]]) })))
       }
       function transferView() {
@@ -2375,7 +2683,7 @@ section('片头', [
           field('编辑器主题', h('select', { value: uiTheme, 'data-path': 'ui.theme', onChange: function (event) { setUiTheme(event.target.value) } }, [['auto', '跟随系统'], ['dark', '深色'], ['light', '浅色']].map(function (item) { return h('option', { key: item[0], value: item[0] }, item[1]) })), '仅影响这张设置卡片。'))
       }
       function itemText(item) { if (typeof item === 'string' || typeof item === 'number') return String(item); if (!item || !item.props) return ''; return (Array.isArray(item.props.children) ? item.props.children : [item.props.children]).map(itemText).join(' ') }
-      var specialPanels = { overview: overviewView(), identity: identityPreview(), audio: audioMixerView(), assets: assetCenterView(), advanced: transferView() }
+      var specialPanels = { overview: overviewView(), visual: sceneView(false), saver: sceneView(true), identity: identityPreview(), audio: audioMixerView(), assets: assetCenterView(), advanced: h('div', null, transferView(), runtimeView()) }
       var searchResults = [], searchedPaths = Object.create(null)
       function collectSearch(item) {
         if (Array.isArray(item)) { item.forEach(collectSearch); return }
@@ -2393,13 +2701,42 @@ section('片头', [
           var items = group.items.filter(function (item) { return (item.props && item.props['data-zone'] || GROUP_ZONES[group.title] || 'advanced') === zone[0] })
           if (!items.length) return null
           var titleId = nextId('group', zone[0] + '-' + group.title)
-          return h('section', { className: 'dbn-cfg-sub', key: group.title, 'aria-labelledby': titleId },
+          return h('section', { className: 'dbn-cfg-sub', 'data-group': group.title, key: group.title, 'aria-labelledby': titleId },
             h('h4', { className: 'dbn-cfg-subtitle', id: titleId }, group.title),
             h('div', { className: 'dbn-cfg-grid' }, items))
         })
+        var extra = specialPanels[zone[0]]
+        if (zone[0] === 'audio') {
+          extra = h('div', null, extra, h('div', { className: 'dbn-jump' }, groups.filter(Boolean).map(function (group) {
+            var title = group.props.children[0]
+            return actionButton(title.props.children, function () {
+              var node = document.getElementById(title.props.id)
+              if (node) { node.tabIndex = -1; node.focus(); node.scrollIntoView({ block: 'start' }) }
+            })
+          })))
+        }
+        if (zone[0] === 'playback' && (cfg.boot.choice === '550c' || cfg.boot.choice === 'clip')) {
+          var other = []
+          groups = groups.map(function (group) {
+            if (!group) return null
+            var rows = group.props.children[1].props.children
+            var keep = rows.filter(function (item) {
+              var path = item.props && item.props['data-field-path'] || ''
+              if (/^(boot\.suite|extensions\.suite\.)/.test(path)) { other.push(item); return false }
+              return true
+            })
+            return keep.length ? h('section', Object.assign({}, group.props, { key: group.props['data-group'] }), group.props.children[0], h('div', { className: 'dbn-cfg-grid' }, keep)) : null
+          })
+          if (other.length) groups.push(h('details', { key: 'optional-suite', className: 'dbn-tools' }, h('summary', null, 'Suite 模板与节奏 · 当前未使用'), h('div', { className: 'dbn-cfg-grid' }, other)))
+        }
+        if (zone[0] === 'identity' && engineDraft) {
+          var index = groups.findIndex(function (group) { return group && group.props['data-group'] === 'UEG 登录与身份卡' })
+          if (index >= 0) extra = h('div', { className: 'dbn-identity-editor' }, groups.splice(index, 1)[0], extra)
+        }
+        var enable = zone[0] === 'overview' ? groups.find(function (group) { return group && group.props['data-group'] === '播放与模板' }) : null
         return h('section', { key: zone[0], id: instance.current + '-panel-' + zone[0], className: 'dbn-studio-panel', role: 'tabpanel', 'aria-labelledby': instance.current + '-tab-' + zone[0], hidden: activeZone !== zone[0], inert: activeZone !== zone[0] ? '' : undefined, tabIndex: 0 },
-          h('div', { className: 'dbn-studio-panel-head' }, h('h3', null, zone[1]), zone[0] !== 'overview' ? actionButton('重置本区', function () { resetDraft(zone[0]) }) : null),
-          specialPanels[zone[0]] || null, groups)
+          h('div', { className: 'dbn-studio-panel-head' }, h('h3', null, enable ? '启动动画' : zone[1]), enable ? enable.props.children[1] : actionButton('重置本区', function () { resetDraft(zone[0]) })),
+          extra, enable ? groups.filter(function (group) { return group !== enable }) : groups)
       })
       return h('div', { className: 'dbn-cfg', 'data-section': activeZone, 'data-ui-theme': uiTheme },
         h('style', { key: 'dbn-cfg-css' }, CFG_CSS), header,
@@ -2413,11 +2750,12 @@ section('片头', [
           warnings.length ? h('p', { className: 'dbn-cfg-note', 'data-tone': 'warn' }, '迁移/校验提示：' + warnings.join('；')) : null,
           payload.recovery && payload.recovery.blocked ? h('p', { className: 'dbn-cfg-note', role: 'alert', 'data-tone': 'error' }, '原配置恢复阻断，保存暂停：' + (payload.recovery.readError || '备份尚未完成')) : null,
           pendingDelete ? h('div', { className: 'dbn-studio-confirm', role: 'alertdialog', 'aria-modal': 'false', 'aria-labelledby': instance.current + '-delete-title', onKeyDown: function (event) { if (event.key === 'Escape') { event.preventDefault(); setPendingDelete(null); focusId(pendingDelete.focus) } } }, h('h3', { id: instance.current + '-delete-title' }, '移除曲目“' + pendingDelete.name + '”？'), h('p', null, '此操作会立即移除本机曲库内容。播放偏好和身份草稿保持暂存。'), h('div', { className: 'dbn-studio-actions' }, h('button', { type: 'button', className: 'dbn-cfg-btn', ref: function (node) { if (node && typeof node.focus === 'function') node.focus() }, onClick: function () { var id = pendingDelete.focus; setPendingDelete(null); focusId(id) } }, '保留曲目'), actionButton('确认移除', function () { var selected = pendingDelete; return engineAction(function (settings) { return settings.removeMusic(selected.id) }, function (result, settings) { refreshTracks(result, settings); setPendingDelete(null); focusId(instance.current + '-tab-assets') }) }))) : null,
-          h('div', { className: 'dbn-studio-search' }, h('label', { htmlFor: instance.current + '-search' }, '搜索设置'), h('input', { id: instance.current + '-search', type: 'search', className: 'dbn-cfg-input', value: searchQuery, placeholder: '字段名称、说明或配置路径', onChange: function (event) { setSearchQuery(event.target.value) } }), searchQuery.trim() ? h('div', { role: 'region', 'aria-label': '设置搜索结果', className: 'dbn-studio-search-results' }, searchResults.length ? searchResults.slice(0, 30).map(function (item) { return h('button', { key: item.path, type: 'button', className: 'dbn-cfg-btn', onClick: function () { setSearchQuery(''); focusIssue(item.path) } }, item.label) }) : h('p', null, '没有匹配字段。')) : null),
           h('div', { className: 'dbn-studio-layout' },
+            h('div', { className: 'dbn-rail' },
+          h('div', { className: 'dbn-studio-search' }, h('label', { className: 'dbn-sr', htmlFor: instance.current + '-search' }, '搜索设置'), h('input', { id: instance.current + '-search', type: 'search', className: 'dbn-cfg-input', value: searchQuery, placeholder: '搜索设置…', onChange: function (event) { setSearchQuery(event.target.value) } }), searchQuery.trim() ? h('div', { role: 'region', 'aria-label': '设置搜索结果', className: 'dbn-studio-search-results' }, searchResults.length ? searchResults.slice(0, 30).map(function (item) { return h('button', { key: item.path, type: 'button', className: 'dbn-cfg-btn', onClick: function () { setSearchQuery(''); focusIssue(item.path) } }, item.label) }) : h('p', null, '没有匹配字段。')) : null),
             h('div', { className: 'dbn-studio-nav', role: 'tablist', 'aria-label': 'Nexus Studio 配置分区' }, STUDIO_ZONES.map(function (zone) {
-              return h('button', { key: zone[0], type: 'button', className: 'dbn-studio-tab', role: 'tab', id: instance.current + '-tab-' + zone[0], 'aria-selected': activeZone === zone[0], 'aria-controls': instance.current + '-panel-' + zone[0], tabIndex: navFocus === zone[0] ? 0 : -1, onFocus: function () { setNavFocus(zone[0]) }, onClick: function () { activateZone(zone[0]) }, onKeyDown: function (event) { navKey(event, zone[0]) } }, zone[1])
-            })), h('div', { className: 'dbn-studio-content' }, panels))) : null))
+              return h('button', { key: zone[0], type: 'button', className: 'dbn-studio-tab', role: 'tab', id: instance.current + '-tab-' + zone[0], 'aria-selected': activeZone === zone[0], 'aria-controls': instance.current + '-panel-' + zone[0], tabIndex: navFocus === zone[0] ? 0 : -1, onFocus: function () { setNavFocus(zone[0]) }, onClick: function () { activateZone(zone[0]) }, onKeyDown: function (event) { navKey(event, zone[0]) } }, studioIcon(zone[0]), zone[1])
+            }))), h('div', { className: 'dbn-studio-content' }, panels))) : null))
     }
 
     function BootNexusSummary(props) {
